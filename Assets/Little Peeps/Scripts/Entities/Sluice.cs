@@ -69,7 +69,7 @@ namespace LittlePeeps
         }
 
         // IHitGate — a plain look, nothing spent: settling restarts on Paid, once the hit has really paid.
-        public bool TryConsume(Unit unit, in HitReport hit) => stage > 0;
+        public GateAnswer TryConsume(Unit unit, in HitReport hit) => stage > 0 ? GateAnswer.Through : GateAnswer.Refused;
 
         // IYieldScale — the def's amount is per unit of the table.
         public float Factor(Unit unit) => Payout(payoutByStage, stage);

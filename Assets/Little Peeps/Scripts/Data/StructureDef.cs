@@ -111,6 +111,12 @@ namespace LittlePeeps
                  "stays underneath and lets units across while this stands. Tick Passable too.")]
         public bool onWater = false;
 
+        // Must stand beside one of these — a bloomery beside a tree it will burn. Any cell around the footprint
+        // counts, diagonals too (Surroundings); what stands there counts whatever state it is in, a stump too.
+        [Tooltip("Placeable only with one of these standing in a cell around the footprint, diagonals included. " +
+                 "Empty = no such rule.")]
+        public StructureDef[] needsNeighbour;
+
         // Required clear margin (in cells) around the footprint: those cells must be on-island and free
         // of OTHER bordered structures. Keeps spawner-buildings off the map edge and apart from each
         // other (e.g. house = 1); passive structures like trees/fields use 0 (no margin, may sit anywhere).

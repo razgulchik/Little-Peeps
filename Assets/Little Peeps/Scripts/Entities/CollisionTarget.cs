@@ -153,12 +153,17 @@ namespace LittlePeeps
             Resolve(unit, Work(unit, report), report);
         }
 
-        // The working half of a hit: gates first (a refused hit has no effect), only then the effects — and
-        // the hit counts as the most any of them did. The gates see where the hit landed (IHitGate).
+        // The working half of a hit: gates first (a refused hit has no effect, a kept one was the gate's own
+        // work), only then the effects — and the hit counts as the most any of them did. The gates see where
+        // the hit landed (IHitGate).
         private HitOutcome Work(Unit unit, in HitReport hit)
         {
             for (int i = 0; i < gates.Length; i++)
-                if (!gates[i].TryConsume(unit, hit)) return HitOutcome.None;
+            {
+                var answer = gates[i].TryConsume(unit, hit);
+                if (answer == GateAnswer.Refused) return HitOutcome.None;
+                if (answer == GateAnswer.Kept) return HitOutcome.Worked;
+            }
 
             var outcome = HitOutcome.None;
             for (int i = 0; i < effects.Length; i++)

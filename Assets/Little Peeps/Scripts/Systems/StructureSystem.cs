@@ -187,6 +187,7 @@ namespace LittlePeeps
             foreach (var animalSpawner in go.GetComponentsInChildren<AnimalSpawner>(true)) animalSpawner.Initialize(spawnSystem, resourceSystem, grid, instance);
             foreach (var coop in go.GetComponentsInChildren<GooseCoop>(true)) coop.Initialize(spawnSystem, resourceSystem, grid, instance);
             foreach (var tavern in go.GetComponentsInChildren<Tavern>(true)) tavern.Initialize(resourceSystem, grid, instance);
+            foreach (var bloomery in go.GetComponentsInChildren<Bloomery>(true)) bloomery.Initialize(grid, instance);
 
             // Water gets its cells too: who is on them decides when it is a wall again after a bridge.
             if (go.TryGetComponent<WaterBed>(out var water))

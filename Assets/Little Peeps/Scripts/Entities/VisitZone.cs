@@ -65,11 +65,11 @@ namespace LittlePeeps
         }
 
         // IHitGate — CollisionTarget asks this before paying out a hit.
-        public bool TryConsume(Unit unit, in HitReport hit)
+        public GateAnswer TryConsume(Unit unit, in HitReport hit)
         {
-            if (!visits.TryGetValue(unit, out int left) || left <= 0) return false;
+            if (!visits.TryGetValue(unit, out int left) || left <= 0) return GateAnswer.Refused;
             visits[unit] = left - 1;
-            return true;
+            return GateAnswer.Through;
         }
 
         // `other` is the raw collider, which on a unit sits on a child of the Unit root — search up.

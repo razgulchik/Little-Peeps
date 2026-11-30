@@ -88,7 +88,8 @@ namespace LittlePeeps
         }
 
         // IHitGate — a plain look, nothing spent: the source uses the crop up itself when it pays.
-        public bool TryConsume(Unit unit, in HitReport hit) => Current == Phase.Ripe;
+        public GateAnswer TryConsume(Unit unit, in HitReport hit)
+            => Current == Phase.Ripe ? GateAnswer.Through : GateAnswer.Refused;
 
         // The ground is back: the crop starts again from bare earth.
         private void OnRegrown() => grown = 0f;

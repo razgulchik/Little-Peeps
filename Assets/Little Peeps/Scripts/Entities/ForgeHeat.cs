@@ -66,19 +66,19 @@ namespace LittlePeeps
         }
 
         // IHitGate — CollisionTarget asks this before dispatching the hit to ResourceSource.
-        public bool TryConsume(Unit unit, in HitReport hit)
+        public GateAnswer TryConsume(Unit unit, in HitReport hit)
         {
-            if (overheated) return false;
+            if (overheated) return GateAnswer.Refused;
 
             // Not a paying worker: let the hit through untouched. Whether it pays is the def's
             // business and ResourceSource settles it downstream; heat only follows metal.
-            if (unit == null || !source.Accepts(unit.Type)) return true;
+            if (unit == null || !source.Accepts(unit.Type)) return GateAnswer.Through;
 
             float max = ResolveMaxHeat();
             heat = Mathf.Min(heat + Resolve(heatPerHit, StatId.ForgeHeatPerHit), max);
             if (heat >= max) overheated = true;
             HitPaid?.Invoke();
-            return true;
+            return GateAnswer.Through;
         }
 
         // IYieldScale — asked by ResourceSource after the gate let the hit through, so `heat` already

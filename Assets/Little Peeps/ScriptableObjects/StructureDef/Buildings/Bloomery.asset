@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b4b212dbe5910f4cb58b0505bf8bb76, type: 3}
+  m_Name: Bloomery
+  m_EditorClassIdentifier: 
+  id: bloomery
+  displayName: Bloomery
+  description: Burns a nearby tree or Bamboo on each hit. Two burns charge it, the next hit gives Metal.
+  icon: {fileID: 21300000, guid: d93152daed304f859dce31d3b692d190, type: 3}
+  prefab: {fileID: 4500000000000000001, guid: 1d46391b1ff544a4a163e3faee58bc2a, type: 3}
+  placement: 0
+  size: {x: 1, y: 2}
+  footprintMask:
+    cells: 
+  cost:
+  - resourceType: 1
+    amount: 20
+  requiredAge: 3
+  lockedUntilPerk: 0
+  allowedTerrain: 
+  sellRefundPercent: 0.5
+  canSell: 1
+  passable: 0
+  animalsAvoid: 1
+  isWater: 0
+  needsWaterSide: 0
+  onWater: 0
+  needsNeighbour:
+  - {fileID: 11400000, guid: 952849a7c1966d149900dc7343cee664, type: 2}
+  - {fileID: 11400000, guid: f05811ed46b78cf44b71568a3f231b29, type: 2}
+  - {fileID: 11400000, guid: 38dd3e8dcf19226de235374c68f5224c, type: 2}
+  border: 0
+  maxCount: 0
+  costStepFlat: 3
+  costStepPercent: 0
+  exponentialCostGrowth: 0

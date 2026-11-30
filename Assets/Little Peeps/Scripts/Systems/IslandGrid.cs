@@ -112,13 +112,15 @@ namespace LittlePeeps
         }
 
         // The whole placement rule for `def` at origin: the cell rule above, plus what the def adds on top —
-        // a bridge stands on the river, a watermill needs it across one of its edges (WaterSides). Every placement path asks this one (build,
-        // move, generated content), so the ghost can never promise a spot the builder refuses.
+        // a bridge stands on the river, a watermill needs it across one of its edges (WaterSides), a bloomery a
+        // tree beside it (Surroundings). Every placement path asks this one (build, move, generated content), so
+        // the ghost can never promise a spot the builder refuses.
         public bool CanPlace(Vector2Int origin, StructureDef def)
         {
             var footprint = def.Footprint;
             if (!CanPlace(origin, footprint, def.allowedTerrain, def.border, def.onWater)) return false;
-            return !def.needsWaterSide || WaterSides.Find(this, origin, footprint) != WaterSide.None;
+            if (def.needsWaterSide && WaterSides.Find(this, origin, footprint) == WaterSide.None) return false;
+            return Surroundings.HasNeighbour(this, origin, footprint, def.needsNeighbour);
         }
 
         // The terrain rule on its own: empty = any. Public for the build card, which lists the terrains a

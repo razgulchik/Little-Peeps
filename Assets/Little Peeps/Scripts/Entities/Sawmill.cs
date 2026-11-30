@@ -76,10 +76,10 @@ namespace LittlePeeps
 
         // IHitGate — a plain look, nothing spent: the end switches on Paid, once the hit has really paid. The
         // bench is measured at the hit, not cached: a structure can be moved.
-        public bool TryConsume(Unit unit, in HitReport hit)
+        public GateAnswer TryConsume(Unit unit, in HitReport hit)
         {
             Bench(body, out var bench);
-            return Strikes(awaited, hit, bench.xMin, bench.xMax, endReach);
+            return Strikes(awaited, hit, bench.xMin, bench.xMax, endReach) ? GateAnswer.Through : GateAnswer.Refused;
         }
 
         // Whether `hit` is a strike on `end` of a bench spanning benchMinX..benchMaxX in world x: a bounce on

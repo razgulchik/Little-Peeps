@@ -209,6 +209,17 @@ namespace LittlePeeps
                 : def.regrowTime;
         }
 
+        // Used up by something other than a worker's hit — a bloomery burning a tree as fuel. Nothing is paid
+        // and no sound is made, but the source goes exactly the way its last paying hit would take it: the
+        // stump, the regrow on the def's clock (and the run's modifiers), Depleted for the view's reap. Only a
+        // ready Regrow source has anything to give; true = it was used up now.
+        public bool UseUp()
+        {
+            if (def == null || def.depletion != Depletion.Regrow || state != State.Ready) return false;
+            Deplete();
+            return true;
+        }
+
         // Harvested: used up until it regrows. The colliders go off unless the def keeps the body — then
         // units still bump into it (or cross its trigger) and OnHit, gated on the state, pays nothing.
         private void Deplete()

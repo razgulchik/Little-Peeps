@@ -90,6 +90,21 @@ namespace LittlePeeps
         // the point of use — on every press, and while units stick — so a perk needs no push.
         CarryCapacity,      // no scope — units carried at once (base: 0)
 
+        // A share of an offering the gods hand back (OfferingSystem.TryOffer: "20% of the Food you offer comes
+        // back"). Not a value of its own but a share of what was paid, so it is read as a PERCENT alone, through
+        // PercentOf, like YieldPerStructure — a flat value here is never read. Kept between 0 and 100%: a
+        // refund is part of what was given, never more. Only a paid offering is refunded, and an offering is
+        // paid only in full, so "the whole quota was in stock" holds by construction. Put back through
+        // AddResource, not AddHarvest: it is the village's own stock coming home, not production.
+        OfferingRefund,     // scope: ResourceType — share of the offered amount that comes back
+
+        // Resources every expansion delivers (TriggerAgeCmd: "each expansion brings 8 Wood"), a free one
+        // included — it is the same expansion, only its price differs. The base is 0, like
+        // AdditionalResourcePerHit: Flat sets the amount, a percent only scales that flat. Read at the moment
+        // of the expansion, so a perk taken mid-run reaches the expansions after it and none before. Into the
+        // stock through AddResource, like a start resource: a delivery, not production.
+        ExpansionDelivery,  // scope: ResourceType — amount one expansion delivers
+
         // --- growth points (add as needed; each is one line here + one Apply() at the consumer) ---
         // UnitLaunchBoost, // scope: UnitType — launch speed multiplier
     }
@@ -154,6 +169,10 @@ namespace LittlePeeps
 
             // What is paid and where. No Unit: every working unit pays the same tax.
             StatId.AdditionalResourcePerHit => StatScope.Resource | StatScope.Structure,
+
+            // The resource offered or delivered — and nothing else: no worker, source or building takes part.
+            StatId.OfferingRefund    => StatScope.Resource,
+            StatId.ExpansionDelivery => StatScope.Resource,
 
             // Listed although they fall through to None anyway, so the choice reads as made rather than
             // forgotten: the one forge needs no Source axis, and "the forge" is not a resource either.

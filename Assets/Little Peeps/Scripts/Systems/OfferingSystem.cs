@@ -116,6 +116,8 @@ namespace LittlePeeps
         }
 
         // Pay the whole quota out of the stock. False — and nothing spent — when it cannot be paid in full.
+        // A paid offering then hands back whatever share of it the run's refunds cover (StatId.OfferingRefund):
+        // the quota was in stock in full, or nothing would have been paid.
         public bool TryOffer()
         {
             if (!CanOffer) return false;
@@ -124,8 +126,22 @@ namespace LittlePeeps
             for (int i = 0; i < q.Count; i++)
                 resourceSystem.AddResource(q[i].resourceType, -q[i].amount);
 
+            for (int i = 0; i < q.Count; i++)
+            {
+                float refund = RefundOf(run.stats, q[i].resourceType, q[i].amount);
+                if (refund > 0f) resourceSystem.AddResource(q[i].resourceType, refund);
+            }
+
             Debug.Log($"[Offering] Cycle {run.offeringCycle} offered{(IsSpecial ? " (special)" : "")}.");
             return true;
+        }
+
+        // What comes back of `paid` of one resource: its share from the sheet, never below nothing and never
+        // above what was paid.
+        public static float RefundOf(RunStats stats, ResourceType type, float paid)
+        {
+            if (stats == null || paid <= 0f) return 0f;
+            return paid * Mathf.Clamp01(stats.PercentOf(StatId.OfferingRefund, res: type));
         }
 
         // The next cycle starts: a fresh clock.

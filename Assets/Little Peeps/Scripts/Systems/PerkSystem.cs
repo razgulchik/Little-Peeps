@@ -69,6 +69,10 @@ namespace LittlePeeps
                     Debug.LogWarning($"Perk '{perk.name}' requires '{perk.requires.name}', which is not in " +
                                      "the catalogue — it can never be taken, so this one is never offered.",
                                      perk);
+                // A window that closes before it opens is the same silent "never offered".
+                if (perk.maxAge > 0 && perk.maxAge < perk.minAge)
+                    Debug.LogWarning($"Perk '{perk.name}' has Max Age {perk.maxAge} below its Min Age " +
+                                     $"{perk.minAge} — it can never be offered.", perk);
                 if (InRequiresLoop(perk))
                     Debug.LogError($"Perk '{perk.name}' is part of a Requires loop — no perk on it can " +
                                    "ever be offered.", perk);
@@ -161,7 +165,7 @@ namespace LittlePeeps
             if (perk == null) return false;
             if (perk.grade != grade) return false;        // the pools never mix
             if (perk.weight <= 0f) return false;          // deliberate off-switch, not a roll of zero
-            if (currentAge < perk.minAge) return false;
+            if (!perk.OfferedInAge(currentAge)) return false;
 
             // Offered again as its next level until the last one is taken.
             if (context != null && context.PerkLevel(perk) >= perk.MaxLevel) return false;
@@ -184,11 +188,9 @@ namespace LittlePeeps
         {
             if (perk == null || context == null) return;
 
-            int level = context.PerkLevel(perk) + 1;
-            if (level > perk.MaxLevel) return;
+            int level = context.TakePerk(perk);
+            if (level == 0) return;
 
-            perk.ApplyPerk(context, level);
-            context.perksChosen.Add(perk);
             EventBus<PerkAppliedEvent>.Publish(new PerkAppliedEvent { Perk = perk, Level = level });
         }
 

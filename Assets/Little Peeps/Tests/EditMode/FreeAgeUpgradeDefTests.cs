@@ -148,6 +148,52 @@ namespace LittlePeeps.Tests
             Assert.That(run.currentAge, Is.EqualTo(RunContext.FirstAge + 1));
         }
 
+        // --- expansion deliveries (StatId.ExpansionDelivery) — TriggerAgeCmd pays them out ----------------
+
+        private void Deliver(ResourceType type, float amount) =>
+            run.stats.Add(new StatModifier
+            {
+                id = StatId.ExpansionDelivery, resourceScope = type, kind = ModifierKind.Flat, value = amount,
+            });
+
+        [Test]
+        public void ABoughtAge_DeliversWhatTheRunsPerksPromise()
+        {
+            resourceSystem.AddResource(Currency, Price);
+            Deliver(ResourceType.Wood, 8f);
+            Deliver(ResourceType.Food, 6f);
+
+            Buy().Execute();
+
+            Assert.That(resourceSystem.GetResource(ResourceType.Wood), Is.EqualTo(8f).Within(1e-4f));
+            Assert.That(resourceSystem.GetResource(ResourceType.Food), Is.EqualTo(6f).Within(1e-4f));
+            Assert.That(resourceSystem.GetResource(Currency), Is.Zero, "the price is still paid");
+        }
+
+        // The doc's rule: a free expansion is still an expansion.
+        [Test]
+        public void AFreeAge_DeliversToo()
+        {
+            run.freeAgesLeft = 1;
+            Deliver(ResourceType.Food, 4f);
+
+            Buy().Execute();
+
+            Assert.That(resourceSystem.GetResource(ResourceType.Food), Is.EqualTo(4f).Within(1e-4f));
+        }
+
+        // A delivery is the village's stock, not production: the prestige ledger never sees it.
+        [Test]
+        public void ADelivery_IsNotHarvest()
+        {
+            run.freeAgesLeft = 1;
+            Deliver(ResourceType.Wood, 8f);
+
+            Buy().Execute();
+
+            Assert.That(run.harvested.ContainsKey(ResourceType.Wood), Is.False);
+        }
+
         [Test]
         public void Description_FollowsTheData()
         {

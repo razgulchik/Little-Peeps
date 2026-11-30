@@ -53,6 +53,23 @@ namespace LittlePeeps
             return level;
         }
 
+        // Take the next level of `perk`: apply that level's step and record it, in this order, so a perk's own
+        // ApplyPerk still sees the levels before it. The one way a perk gets into a run — picked from the cards
+        // (PerkSystem.ApplyPerk), replayed from a save (RunManager), given at the start by a meta perk
+        // (StartPerkUpgradeDef). Returns the level taken; 0, and nothing done, when the last one is already
+        // taken or there is no perk.
+        public int TakePerk(PerkDef perk)
+        {
+            if (perk == null) return 0;
+
+            int level = PerkLevel(perk) + 1;
+            if (level > perk.MaxLevel) return 0;
+
+            perk.ApplyPerk(this, level);
+            perksChosen.Add(perk);
+            return level;
+        }
+
         // The meta perks in effect this run, each once: the ones the profile holds and the ones the start config
         // gives. Put in by Grant and by nothing else. Read by the perks that wait for one
         // (PerkDef.requiresUpgrade). Decided as the run is built and never after, so a save needs no more than the

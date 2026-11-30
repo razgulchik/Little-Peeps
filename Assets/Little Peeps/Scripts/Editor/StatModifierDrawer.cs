@@ -480,6 +480,8 @@ namespace LittlePeeps.EditorTools
             StatId.ShootRadius => "Shoot radius",
             StatId.YieldPerStructure => "Yield per building",
             StatId.AdditionalResourcePerHit => "Extra per building hit",
+            StatId.OfferingRefund => "Offering refund",
+            StatId.ExpansionDelivery => "Delivery per expansion",
             _ => ObjectNames.NicifyVariableName(id.ToString()),
         };
 
@@ -514,6 +516,8 @@ namespace LittlePeeps.EditorTools
                 StatId.ShootRadius => "How far a unit with a bow (the Hunter) sees a target, in world units, from its feet to the animal's. Flat adds units, percent scales the radius.",
                 StatId.YieldPerStructure => "Yield bonus to the resource for EVERY such building standing (construction sites count): +5% with 3 mills = +15%, added to the other yield percents, all taken off the base. PERCENT ONLY - a Flat value does nothing. Structure empty = every building.",
                 StatId.AdditionalResourcePerHit => "Resource every working hit on the building pays ON TOP of whatever it pays already (a house pays nothing). Base is 0: author Flat for the amount; a percent only scales that flat. Not paid when the hit is refused (overheated forge, spent market visit) or by a construction site. Structure empty = every building.",
+                StatId.OfferingRefund => "Share of the resource paid in an offering that comes back to the stock right after it: Percent 0.2 = 20% of the Food offered. PERCENT ONLY - a Flat value does nothing. Capped at 100%.",
+                StatId.ExpansionDelivery => "Resource every expansion (age bought, or a free one) puts in the stock. Base is 0: author Flat for the amount; a percent only scales that flat. Only expansions after the modifier lands deliver.",
                 _ => "",
             };
 

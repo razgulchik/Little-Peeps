@@ -249,6 +249,27 @@ namespace LittlePeeps.Tests
                         "minAge is the first age it appears in, not the one before it");
         }
 
+        // Max Age is inclusive, like Min Age: "I–IV" is still offered in the Age IV and gone in the Age V.
+        [TestCase(4, true)]
+        [TestCase(5, false)]
+        public void RollPerks_OffersAPerkUpToItsMaxAge_AndNotAfter(int age, bool offered)
+        {
+            var bounded = Perk("bounded");
+            bounded.maxAge = 4;
+            Configure();
+
+            Assert.That(system.RollPerks(age, run).Contains(bounded), Is.EqualTo(offered));
+        }
+
+        [Test]
+        public void RollPerks_AZeroMaxAge_IsNoUpperBound()
+        {
+            var open = Perk("open");
+            Configure();
+
+            Assert.That(system.RollPerks(99, run), Is.EquivalentTo(new[] { open }));
+        }
+
         [Test]
         public void RollPerks_WithdrawsPerksAlreadyChosenThisRun()
         {

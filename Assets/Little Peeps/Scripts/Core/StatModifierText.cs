@@ -113,6 +113,10 @@ namespace LittlePeeps
                                                 + " HIT",
                                                 StatScope.Resource | StatScope.Structure),
 
+            // "+20% FOOD OFFERING REFUND", "+8 WOOD PER EXPANSION".
+            StatId.OfferingRefund    => (Upper(m.resourceScope.ToString()) + " OFFERING REFUND", StatScope.Resource),
+            StatId.ExpansionDelivery => (Upper(m.resourceScope.ToString()) + " PER EXPANSION", StatScope.Resource),
+
             // A stat added to the enum but not named here falls back to its own name. Visibly ugly on
             // the card, which is the right failure: it asks for a name instead of hiding the bonus.
             _                       => (Upper(m.id.ToString()), StatScope.None),

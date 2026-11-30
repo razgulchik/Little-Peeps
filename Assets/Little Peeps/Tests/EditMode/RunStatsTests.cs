@@ -329,6 +329,48 @@ namespace LittlePeeps.Tests
                         Is.EqualTo(0f).Within(Tolerance), "another resource is left alone");
         }
 
+        // Both are keyed by the resource alone. Fails if either ever loses its ScopeOf line: the `_ => None`
+        // default would hand "20% of the Food back" to every resource offered.
+        [TestCase(StatId.OfferingRefund)]
+        [TestCase(StatId.ExpansionDelivery)]
+        public void AnOfferingOrExpansionStat_IsScopedToItsResource(StatId id)
+        {
+            var stats = new RunStats();
+            stats.Add(Mod(id, flat: 6f, res: ResourceType.Stone));
+            stats.Add(Mod(id, percent: 0.2f, res: ResourceType.Food));
+
+            Assert.That(stats.Apply(0f, id, res: ResourceType.Stone), Is.EqualTo(6f).Within(Tolerance));
+            Assert.That(stats.PercentOf(id, res: ResourceType.Food), Is.EqualTo(0.2f).Within(Tolerance));
+            Assert.That(stats.Apply(0f, id, res: ResourceType.Wood), Is.EqualTo(0f).Within(Tolerance),
+                        "another resource is left alone");
+            Assert.That(stats.PercentOf(id, res: ResourceType.Stone), Is.EqualTo(0f).Within(Tolerance),
+                        "the percent stays with its own resource too");
+        }
+
+        // A refund is a share of what was paid, never more than all of it and never a charge.
+        [TestCase(0.2f, 10f, 2f)]
+        [TestCase(1.5f, 10f, 10f)]
+        [TestCase(-0.5f, 10f, 0f)]
+        public void OfferingRefund_IsAShareOfThePaidAmount_BetweenNoneAndAll(float share, float paid, float back)
+        {
+            var stats = new RunStats();
+            stats.Add(Mod(StatId.OfferingRefund, percent: share, res: ResourceType.Food));
+
+            Assert.That(OfferingSystem.RefundOf(stats, ResourceType.Food, paid), Is.EqualTo(back).Within(Tolerance));
+            Assert.That(OfferingSystem.RefundOf(stats, ResourceType.Wood, paid), Is.EqualTo(0f).Within(Tolerance),
+                        "a resource with no refund gets nothing back");
+        }
+
+        // Flat means nothing on a share: twenty "Food" back would be a payout, not a refund.
+        [Test]
+        public void OfferingRefund_IgnoresAFlatValue()
+        {
+            var stats = new RunStats();
+            stats.Add(Mod(StatId.OfferingRefund, flat: 20f, res: ResourceType.Food));
+
+            Assert.That(OfferingSystem.RefundOf(stats, ResourceType.Food, 10f), Is.EqualTo(0f).Within(Tolerance));
+        }
+
         // --- Changed ---------------------------------------------------------------------------------
         //
         // The one push in an otherwise pull-only layer: HouseCapacity is materialised into slots at

@@ -66,6 +66,14 @@ namespace LittlePeeps
                  "0 or 1 = from the very first offering.")]
         [Min(0)] public int minAge;
 
+        [Tooltip("Last age this perk can be offered in, for a perk that stops making sense later on (a " +
+                 "delivery per expansion, once few expansions are left). Same numbering as Min Age and " +
+                 "inclusive: 4 = still offered in the Age IV, not from the Age V on. 0 = no upper bound.")]
+        [Min(0)] public int maxAge;
+
+        // Whether the perk may be offered in `age`, by Min Age and Max Age alone.
+        public bool OfferedInAge(int age) => age >= minAge && (maxAge <= 0 || age <= maxAge);
+
         [Tooltip("A perk that must already be taken this run, at any level, before this one can be " +
                  "offered — one perk opening another. Empty = no condition. Not for levels: those live " +
                  "inside one perk (Levels on a Stat Perk).")]

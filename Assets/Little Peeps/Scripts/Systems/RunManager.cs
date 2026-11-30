@@ -314,10 +314,7 @@ namespace LittlePeeps
                 var perk = perkSystem != null ? perkSystem.FindPerk(id) : null;
                 if (perk == null) { missing.Add($"perk '{id}'"); continue; }
 
-                int level = run.PerkLevel(perk) + 1;
-                if (level > perk.MaxLevel) continue;
-                perk.ApplyPerk(run, level);
-                run.perksChosen.Add(perk);
+                run.TakePerk(perk);
             }
         }
 

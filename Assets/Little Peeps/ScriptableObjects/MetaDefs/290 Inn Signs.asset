@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36abef9ac78d010459ed24a44131b9e9, type: 3}
+  m_Name: 290 Inn Signs
+  m_EditorClassIdentifier: 
+  id: tavern_market_coins
+  title: Inn Signs
+  icon: {fileID: 21300000, guid: 469c6ab6a83d41cca8874fa5e5114159, type: 3}
+  description: Each Tavern gives +12% Coin yield. Each Market gives a further +5% Coin yield.
+  cost: 2
+  modifiers:
+  - id: 17
+    unitScope: 0
+    anyProfession: 0
+    resourceScope: 4
+    sourceScope: {fileID: 0}
+    structureScope: {fileID: 11400000, guid: 0068dd0f5d00aa54ea50ad9a00216019, type: 2}
+    kind: 1
+    value: 0.12
+  - id: 17
+    unitScope: 0
+    anyProfession: 0
+    resourceScope: 4
+    sourceScope: {fileID: 0}
+    structureScope: {fileID: 11400000, guid: 54ba040633ad71c41a705dc82deb2f9e, type: 2}
+    kind: 1
+    value: 0.05

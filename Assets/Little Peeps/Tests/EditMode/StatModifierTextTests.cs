@@ -82,6 +82,24 @@ namespace LittlePeeps.Tests
         }
 
         [Test]
+        public void OfferingRefund_NamesTheResourceItReturns()
+        {
+            var m = Mod(StatId.OfferingRefund, percent: 0.2f);
+            m.resourceScope = ResourceType.Coins;
+
+            Assert.That(StatModifierText.Describe(m), Is.EqualTo("+20% COINS OFFERING REFUND"));
+        }
+
+        [Test]
+        public void ExpansionDelivery_ReadsAsPerExpansion()
+        {
+            var m = Mod(StatId.ExpansionDelivery, flat: 8f);
+            m.resourceScope = ResourceType.Wood;
+
+            Assert.That(StatModifierText.Describe(m), Is.EqualTo("+8 WOOD PER EXPANSION"));
+        }
+
+        [Test]
         public void List_GivesOneLinePerModifier()
         {
             // The second modifier carries a unit scope its stat does not use (house slots are not per

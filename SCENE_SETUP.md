@@ -21,7 +21,7 @@
 > `PixelSnapText`) и тень текста на панели эпохи пресетами шрифтов: **2026-10-23**, сверено с `Canvas.prefab`. Отклик
 > на удары (`Systems/BumpVfxSystem`, `CoastBump` на `Ground`, `BumpView` / `LeanView` на префабах, `FX_Bump*` и
 > `FX_Coast_Ripple`): **2026-10-28**, сверено со сценой и префабами. Уровни перков и мета-перков внутри одного
-> ассета, Flat / Percent выбором, цифра уровня в ячейке `PerkSlot`: **2026-10-29**, сверено с кодом и `PerkSlot.prefab`. Своя вода (`WaterSystem`, волны, тень острова, `WaterProjection`): **2026-11-04**, сверено со сценой и префабами. Забег, престиж и мета-перки (очки за время, бесплатные эпохи, тестовый режим): **2026-11-25**, сверено со сценой, ассетами и `Canvas.prefab`; в тот же день — гусятник, мост, бамбук, протяжка забора, горы, камень, рынок, пуф, налог, поля перков и эффекты подбора, окно зон, окно перков, карточка стройки, подъём острова и берег, сверено со сценой, ассетами и префабами. Главное меню, пауза, настройки и сохранения (профиль, забег-закладка, каталог построек): **2026-11-26**, сверено с кодом, сценой, `Canvas.prefab` и `ConfirmDialog.prefab`. Не описана проводка звука (`SoundSystem` / `SoundDef`):
+> ассета, Flat / Percent выбором, цифра уровня в ячейке `PerkSlot`: **2026-10-29**, сверено с кодом и `PerkSlot.prefab`. Своя вода (`WaterSystem`, волны, тень острова, `WaterProjection`): **2026-11-04**, сверено со сценой и префабами. Забег, престиж и мета-перки (очки за время, бесплатные эпохи, тестовый режим): **2026-11-25**, сверено со сценой, ассетами и `Canvas.prefab`; в тот же день — гусятник, мост, бамбук, протяжка забора, горы, камень, рынок, пуф, налог, поля перков и эффекты подбора, окно зон, окно перков, карточка стройки, подъём острова и берег, сверено со сценой, ассетами и префабами. Главное меню, пауза, настройки и сохранения (профиль, забег-закладка, каталог построек): **2026-11-26**, сверено с кодом, сценой, `Canvas.prefab` и `ConfirmDialog.prefab`. Переделка стартового экрана, паузы и настроек (название над островом, окна в рамке подношения, кнопка ≡ в HUD, общий прозрачный `Dim`, затухания в таблице видимости): **2026-12-01**, сверено с кодом и `Canvas.prefab`. Не описана проводка звука (`SoundSystem` / `SoundDef`):
 > система в сцене есть, её поля и звуковые поля префабов сюда ещё не внесены.
 
 ## Принцип
@@ -143,7 +143,7 @@ SampleScene
     │   ├── BuildToggle         → Image + Button + BuildPanelToggle   (правый нижний угол (−9, 19), 32×40: прячет /
     │   │                         показывает SellButton, BuildTabs и BuildPalette — не режим, игра идёт и так и так)
     │   ├── ResourceBar         → Image + Grid Layout Group + ResourcePanel   (ResourceUnit на ресурс, в рантайме)
-    │   │                         ← правый верхний угол, 124×36; ячейки 34×13, три в строку
+    │   │                         ← правый верхний угол (−36, −8), 121×35 — левее кнопки меню; ячейки 34×13, три в строку
     │   ├── TimePanel           → Image (time_panel, Sliced, **Raycast Target ВКЛ** — ловит наведение) + CanvasGroup
     │   │   │                     + TimePanel   ← лента времени до подношения, по центру сверху (0.5, −10), 281×29:
     │   │   │                     ширина нечётная, поэтому X = 0.5 — левый край панели на целом пикселе (от него
@@ -170,9 +170,13 @@ SampleScene
     │   │       │                 ← подсказка подношения: видна, пока курсор на ленте; кликов не ловит
     │   │       ├── Header      → TMP_Text              («N years until Offering», m6x11plus 12, влево)
     │   │       └── Costs       → Grid Layout Group     (ResourceUnit на ресурс квоты — в рантайме; 34×13, 2 колонки)
-    │   └── PerkPanel           → Grid Layout Group + Content Size Fitter + PerkPanel   ← взятые перки:
-    │                             правый верх (−9, −76), ширина 41, растёт вниз; ячейки PerkSlot в рантайме,
-    │                             по две в ряд, справа налево
+    │   ├── PerkPanel           → Grid Layout Group + Content Size Fitter + PerkPanel   ← взятые перки:
+    │   │                         правый верх (−9, −76), ширина 41, растёт вниз; ячейки PerkSlot в рантайме,
+    │   │                         по две в ряд, справа налево
+    │   └── MenuButton          → Image (`HUD/res_panel`, Sliced) + Button (Color Tint, Navigation None) + PauseButtonUI
+    │       │                     ← кнопка «≡»: правый верхний угол (−8, −8), 24×24 — там же, где иконки стартового
+    │       │                     окна; последняя — поверх HUD. Открывает паузу, как Esc (только из обычной игры)
+    │       └── Icon            → Image (`Main Menu/icon_menu`, Raycast ВЫКЛ) (6, −7) 12×11
     ├── AgeTransition           → Image (чёрный α≈0.42 — подложка баннера) + CanvasGroup (Alpha 0)   ← баннер эпохи;
     │   │                         его и BannerText перечисляет UIRoot, бутстрап отдаёт их AgeSequencer —
     │   │                         тот проявляет и гасит баннер целиком, клики он ловит только пока виден
@@ -242,35 +246,58 @@ SampleScene
     │   │   └── Label           → TMP_Text + PixelSnapText
     │   └── Tip                 → Image + CanvasGroup + MetaUpgradeTipUI   ← последний ребёнок, поверх ячеек
     │       └── Text            → TMP_Text + PixelSnapText
-    ├── MainMenu                → Image (#1A1018 α 0.6 — затемнение поверх острова, глотает клики) + CanvasGroup
-    │   │                         + MainMenuUI   ← стартовое окно; игра загружается в него, поэтому в префабе α 1
-    │   └── Panel               → только RectTransform на весь Canvas — заголовок и кнопки; MainMenuUI прячет его,
-    │       │                     пока поверх открыты настройки
-    │       ├── Title           → TMP_Text «Little Peeps», m6x11plus 36 + пресет с тенью, #FFCB59 + PixelSnapText
-    │       │                     (по центру, (0, 56), 400×44)
-    │       └── Buttons         → Vertical Layout Group (Spacing 4, Upper Center, размер детей не трогает)
-    │           │                 (по центру, (0, 14), 100×92, Pivot сверху) — спрятанные кнопки дыр не оставляют
-    │           ├── PlayButton  → Image (белая, без спрайта) + Button (Color Tint, Navigation None) 100×20;
-    │           │                 внутри Label — TMP_Text Micro5 22, #F3F3F7 + PixelSnapText
-    │           ├── ContinueButton → то же (выключена: Play или Continue + New Run включает MainMenuUI)
-    │           ├── NewRunButton → то же (выключена, так же)
-    │           ├── SettingsButton → то же
-    │           └── QuitButton  → то же
-    ├── PauseMenu               → Image (то же затемнение) + CanvasGroup (α 0) + PauseMenuUI   ← пауза по Esc
-    │   └── Panel               → как у MainMenu: Title «Paused» и Buttons — ResumeButton, SettingsButton,
-    │                             MainMenuButton, QuitButton
-    ├── Settings                → CanvasGroup (α 0) + SettingsUI   ← настройки; своего затемнения нет — открываются
-    │   │                         поверх MainMenu или PauseMenu, у которых на это время спрятан Panel
-    │   ├── Title               → TMP_Text «Settings», как заголовок меню
-    │   └── Rows                → Vertical Layout Group, как у кнопок меню   (по центру, (0, 14), 200×92)
-    │       ├── VolumeRow       → 200×20: Label «Volume» (Micro5 22, влево), Slider (106×20; Min 0, Max 10, Whole
-    │       │                     Numbers — громкость шагами по 10 %), Value «100%» (вправо; текст пишет код)
-    │       ├── FullscreenButton → Image + Button 200×20, Label «Fullscreen: Off» (текст пишет код)
-    │       ├── ResetButton     → Image + Button + HoldButton 200×20: Fill (заливка удержания, #C94848 α 0.85) и Label
-    │       │                     «Hold to Reset Progress»; видна только из главного меню
-    │       └── BackButton      → Image + Button 100×20, Label «Back»
+    ├── Dim                     → Image (#1A1018, **α 0** — прозрачная, Raycast ВКЛ) + CanvasGroup   ← подложка
+    │                             стартового окна и паузы, одна на двоих (две свои на переходе пауза → меню гасли бы
+    │                             крест-накрест с провалом). Затемнения сейчас нет — просьба геймдизайнера; вернуть —
+    │                             альфа в Color. НЕ выключать и не снимать Raycast Target: ввод в мир отсекается только
+    │                             «курсор над UI», без неё клик в меню и на паузе дойдёт до острова. CanvasGroup в
+    │                             префабе α 1 (игра загружается в главное меню)
+    ├── MainMenu                → CanvasGroup + MainMenuUI   ← стартовое окно вокруг острова, не на нём; в префабе α 1
+    │   ├── Title               → только RectTransform: от центра Canvas, Pivot сверху, (0, 144), 234×54 — название
+    │   │   │                     над островом (якорь в центре: остров стоит по центру экрана, и на высоком экране
+    │   │   │                     название держится возле него). Картинка из трёх слоёв `Sprites/UI/Main Menu`
+    │   │   │                     (m6x11plus 54 — три пикселя экрана на пиксель шрифта), Raycast ВЫКЛ, цвет — Color слоя:
+    │   │   ├── Depth           → Image (`title_depth`) — тень на 1–3 px вниз, #000000 α 115 (≈45 %): темнит то, что
+    │   │   │                     под ней (непрозрачная «толщина» на суше большого острова смотрелась плашкой)
+    │   │   ├── Outline         → Image (`title_outline`) — обводка 1 px, цвет нарисован (#24262E), Color белый
+    │   │   └── Face            → Image (`title_face`) — буквы, #FFCB59
+    │   └── Controls            → только RectTransform на весь Canvas — кнопки и иконки; MainMenuUI прячет его, пока
+    │       │                     открыты настройки (название остаётся над окном)
+    │       ├── Buttons         → Vertical Layout Group (Spacing 4, Upper Center, размер детей не трогает)
+    │       │   │                 (от центра, (0, −78), 150×67, Pivot сверху) — под островом; спрятанные кнопки дыр
+    │       │   │                 не оставляют, Continue встаёт на место Play
+    │       │   ├── PlayButton  → Image (`HUD/bttn_age_expand`, Sliced) + Button (Color Tint: в покое #E6E6E6, наведение
+    │       │   │                 белый; Navigation None) 96×43; Label — TMP_Text m6x11plus 36 + пресет с тенью, #FFCB59,
+    │       │   │                 на 3 px выше центра (низ спрайта — толщина кнопки) + PixelSnapText
+    │       │   ├── ContinueButton → то же, 150×43 (выключена: Play или Continue + New Run включает MainMenuUI)
+    │       │   └── NewRunButton → Image (`HUD/res_panel`, Sliced) + Button 96×20, Label Micro5 22, #F3E9D2 (выключена)
+    │       ├── SettingsButton  → Image (`res_panel`, Sliced) + Button 24×24, правый верхний угол (−36, −8);
+    │       │                     Icon — Image (`Main Menu/icon_gear`) (5, −5)
+    │       └── QuitButton      → то же, (−8, −8); Icon — `Main Menu/icon_door` (6, −5)
+    ├── PauseMenu               → CanvasGroup (α 0) + PauseMenuUI   ← пауза по Esc и кнопке «≡»
+    │   └── Panel               → окно по центру, 180×160; PauseMenuUI прячет его, пока открыты настройки
+    │       ├── BaseLeft / BaseRight → Image (`ui_window_demand_base_0` / `_1`, Sliced) (0, 0) и (90, 0), по 90×160 —
+    │       │                     рамка окна подношения двумя половинами (орнамент по центру сверху и снизу)
+    │       ├── Title           → TMP_Text «Paused», m6x11plus 18 + пресет с тенью, #FFCB59 + PixelSnapText, (0, −10) 160×18
+    │       └── Buttons         → Vertical Layout Group (Spacing 6, Upper Center) (0, −41) 120×98 — ResumeButton,
+    │                             SettingsButton, MainMenuButton, QuitButton: Image (`res_panel`, Sliced) + Button 120×20,
+    │                             Label Micro5 22, #F3E9D2 + PixelSnapText
+    ├── Settings                → CanvasGroup (α 0) + SettingsUI   ← настройки; открываются поверх MainMenu или
+    │   │                         PauseMenu (у них на это время спрятаны Controls / Panel), проявляются за 0.12 с
+    │   └── Window              → окно по центру, 240×160
+    │       ├── BaseLeft / BaseRight → как у паузы, по 120×160
+    │       ├── Title           → TMP_Text «Settings», как у паузы
+    │       └── Rows            → Vertical Layout Group (Spacing 8, **Middle Center**) (0, −38) 190×104 — без
+    │           │                 ResetButton (настройки из паузы) три строки встают по центру
+    │           ├── VolumeRow   → 190×20: Label «Volume» (Micro5 22, влево), Slider (102×20 с (52, 0); Min 0, Max 10,
+    │           │                 Whole Numbers — громкость шагами по 10 %; дорожка #14161A, заливка #FFCB59, ручка
+    │           │                 4×12 #F3E9D2), Value «100%» (вправо; текст пишет код)
+    │           ├── FullscreenButton → Image (`res_panel`, Sliced) + Button 190×20, Label «Fullscreen: Off» (текст пишет код)
+    │           ├── ResetButton → то же, Color Tint красноватый (#E69696) + HoldButton: Fill (заливка удержания, #C94848
+    │           │                 α 0.85) и Label «Hold to Reset Progress»; видна только из главного меню
+    │           └── BackButton  → Image (`res_panel`, Sliced) + Button 96×20, Label «Back»
     ├── ConfirmDialog           → вложенный префаб `Prefabs/Elements/ConfirmDialog`: CanvasGroup + ConfirmDialog
-    │                             (Backdrop — то же затемнение; Panel 260×96 — рамка #5C3F52, внутри Inner #241721,
+    │                             (Backdrop — своё затемнение #1A1018 α 0.6, пока не трогали; Panel 260×96 — рамка #5C3F52, внутри Inner #241721,
     │                             Message, кнопки Yes / No 100×20; весь текст Micro5 22 + PixelSnapText). Спрашивает
     │                             New Run в главном меню
     └── ref (выключен)          → скрин-референс вёрстки, в игре не участвует
@@ -425,7 +452,7 @@ SampleScene
 | | | **mainMenu** | `MainMenu` (MainMenuUI) — стартовое окно. Пусто — ошибка, игра стартует сразу в забег, без меню |
 | | | pauseMenu, settings, confirmDialog | `PauseMenu` (PauseMenuUI), `Settings` (SettingsUI), `ConfirmDialog` (компонент на корне вложенного префаба). Пусто — предупреждение: Esc не ставит паузу / настройки не открываются / New Run не спрашивает |
 | | | ageBanner, ageTitle | `AgeTransition` (CanvasGroup), `AgeTransition/BannerText` (TMP_Text) — баннер эпохи; бутстрап отдаёт их `AgeSequencer`. Пусто — предупреждение, эпохи сменяются без баннера |
-| Canvas | **UIVisibility** | groups | 11 строк, таблица ниже |
+| Canvas | **UIVisibility** | groups | 12 строк, таблица ниже |
 | Canvas/Hud/BuildToggle | BuildPanelToggle | button, label, hideLabel, showLabel | свой Button; label — TMP_Text надписи (опц., **в префабе пусто**); «B» / «B» — надпись, пока панель видна / спрятана. Хозяин «показана / спрятана»: клик и B переключают, X и 1–9 возвращают спрятанную панель, прятание кладёт инструмент из руки |
 | Canvas/Hud/BuildTabs | **BuildTabBar** | palette | `ScriptableObjects/BuildMode/Build Palette Def` — без него нет ни вкладок, ни карточек |
 | | | tabPrefab, container | префаб `Prefabs/Elements/BuildTabUi`; container пусто = сам `BuildTabs` (его Vertical Layout Group) |
@@ -435,6 +462,7 @@ SampleScene
 | | | activeSprite, activeHoverSprite | `bttn_buildmode_sell_active` / `_active_hover`: вид и наведение, пока Sell в руке (нажатие — прежнее `_press`) |
 | | | soldSprite, soldSeconds | `bttn_buildmode_sell_active_process` (с плюсиком) на `soldSeconds` (0.2 с, unscaled) после каждой продажи; протяжка забором — одна вспышка на всю протяжку |
 | Canvas/Hud/ResourceBar | ResourcePanel | unitPrefab, container, iconSet | `Prefabs/Elements/ResourceUnit`, себя, ResourceIconSet |
+| Canvas/Hud/MenuButton | PauseButtonUI | button | свой Button. Пусто — предупреждение: кнопка ничего не делает, Esc паузу всё равно открывает |
 | Canvas/Hud/PerkPanel | PerkPanel | slotPrefab | префаб `Prefabs/Elements/PerkSlot` (его PerkSlotUI). Сетка на том же объекте: Cell 20×20, Spacing 1, Fixed Column Count 2, **Start Corner и Child Alignment — Upper Right** (одного Start Corner мало: пока перков меньше двух, сетка сужается до одной колонки и прижимает её по Child Alignment — одиночный перк встал бы влево); Content Size Fitter — Vertical Fit Preferred |
 | Canvas/Hud/TimePanel | **TimePanel** | now, belt, riders, hands | `Now`, `Track/Belt`, `Track/Riders`, `Offering/Icon`. Руки ждут там, где стоят в префабе, — по центру большого ромба: с этого столбца ромб уезжает, и руки уезжают с ним без рывка |
 | | | bigDiamond, dots, standDots | `Offering/Point` — большой ромб на стоянке (пока подношение в пути, код его прячет, а лента везёт его копию с тем же спрайтом), `Dots`, `StandDots` (необязательно). Зазор перед маленьким ромбом код берёт из префаба — сколько `Dots` отстоят от `Offering/Point` |
@@ -467,11 +495,11 @@ SampleScene
 | | | affordableCostColor, unaffordableCostColor | #6B85D2 — свободных очков на цену хватает, #E04840 — нет |
 | Canvas/MetaScreen/Tip | **MetaUpgradeTipUI** | text | `Tip/Text` |
 | | | titleColor, maxWidth, offset, screenMargin | #A8B4D6 — цвет названия; 83 — ширина до переноса; (0, −2) — левый верхний угол подсказки от правого верхнего угла ячейки; 2 — отступ от края экрана |
-| Canvas/MainMenu | **MainMenuUI** | **panel, playButton, continueButton, newRunButton, settingsButton, quitButton** | `Panel` (GameObject — прячется, пока открыты настройки) и кнопки `Panel/Buttons/*`. Чего-то нет — ошибка на старте: меню — единственный вход в игру. Какие кнопки видны, решает код (Play или Continue + New Run); объект не выключать — его прячет UIVisibility |
+| Canvas/MainMenu | **MainMenuUI** | **controls, playButton, continueButton, newRunButton, settingsButton, quitButton** | `Controls` (GameObject — прячется, пока открыты настройки; название вне его и остаётся), кнопки `Controls/Buttons/*`, `Controls/SettingsButton`, `Controls/QuitButton`. Чего-то нет — ошибка на старте: меню — единственный вход в игру. Какие кнопки видны, решает код (Play или Continue + New Run); объект не выключать — его прячет UIVisibility |
 | Canvas/PauseMenu | PauseMenuUI | panel, resumeButton, settingsButton, mainMenuButton, quitButton | `Panel` и кнопки `Panel/Buttons/*`. Чего-то нет — предупреждение (Esc всё равно снимает паузу) |
-| Canvas/Settings | **SettingsUI** | **volumeSlider, fullscreenButton, resetButton, backButton** | `Rows/VolumeRow/Slider` (его Max Value = число шагов громкости, Whole Numbers вкл.), `Rows/FullscreenButton`, `Rows/ResetButton` (его HoldButton), `Rows/BackButton`. Чего-то нет — ошибка: настройку не поменять или окно закрывается только Esc |
+| Canvas/Settings | **SettingsUI** | **volumeSlider, fullscreenButton, resetButton, backButton** | `Window/Rows/VolumeRow/Slider` (его Max Value = число шагов громкости, Whole Numbers вкл.), `Window/Rows/FullscreenButton`, `Window/Rows/ResetButton` (его HoldButton), `Window/Rows/BackButton`. Чего-то нет — ошибка: настройку не поменять или окно закрывается только Esc |
 | | | volumeValue, fullscreenLabel, resetLabel | `VolumeRow/Value`, `FullscreenButton/Label`, `ResetButton/Label` — подписи; текст `resetLabel` в префабе — то, что кнопка пишет до сброса, после сброса код пишет «Progress Reset» и запирает кнопку до следующего открытия |
-| Canvas/Settings/Rows/ResetButton | HoldButton | holdDuration, fill | 1.5 с удержания; `Fill`. Button на том же объекте — только для вида при наведении, ответ — удержание |
+| Canvas/Settings/Window/Rows/ResetButton | HoldButton | holdDuration, fill | 1.5 с удержания; `Fill`. Button на том же объекте — только для вида при наведении, ответ — удержание |
 | Canvas/ConfirmDialog | ConfirmDialog | messageText, yesButton, noButton (+ yesLabel, noLabel опц.) | разведены внутри префаба `ConfirmDialog`; текст кнопок в префабе — по умолчанию, вопрос и подписи New Run / Cancel передаёт код. Esc отвечает «нет» |
 
 #### Новый элемент Канваса, которому нужна система
@@ -510,28 +538,50 @@ SampleScene
 режим говорит «да» **и** игрок не спрятал панель стройки (кнопка `BuildToggle` или B). Это всё ещё строка
 таблицы, так что у группы один хозяин — кнопка ничего не пишет поверх того, что выставил режим.
 
+Смена режима может быть **плавной**: у строки свои `fadeIn` (после `fadeInDelay`), `fadeOut` — секунды реального
+времени (меню гаснут над замороженной игрой) — и `slide`: на сколько пикселей Канваса группа уезжает, исчезая, и
+откуда приезжает, появляясь. Нули — резко, как раньше. Загрузка и кнопка панели стройки всегда резкие. Клики
+следуют за целью сразу, а не за альфой. Таблица времени — ниже основной.
+
 | # | Group | Playing | ZonePick | PerkPick | AgeTransition | MetaUpgrades | OfferingEnd | MainMenu | Pause | За панелью |
 |---|-------|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| 0 | `Hud` | ✓ | — | — | — | — | — | — | — | — |
+| 0 | `Hud` | ✓ | — | — | — | — | — | — | ✓ | — |
 | 1 | `Screens/PerkScreen` | — | — | ✓ | — | — | — | — | — | — |
 | 2 | `Screens/ZoneScreen` | — | ✓ | — | — | — | — | — | — | — |
 | 3 | `MetaScreen` | — | — | — | — | ✓ | — | — | — | — |
-| 4 | `Hud/BuildPalette` | ✓ | — | — | — | — | — | — | — | ✓ |
-| 5 | `Hud/SellButton` | ✓ | — | — | — | — | — | — | — | ✓ |
-| 6 | `Hud/BuildTabs` | ✓ | — | — | — | — | — | — | — | ✓ |
-| 7 | `Hud/TimePanel` | ✓ | — | — | — | — | ✓ | — | — | — |
+| 4 | `Hud/BuildPalette` | ✓ | — | — | — | — | — | — | ✓ | ✓ |
+| 5 | `Hud/SellButton` | ✓ | — | — | — | — | — | — | ✓ | ✓ |
+| 6 | `Hud/BuildTabs` | ✓ | — | — | — | — | — | — | ✓ | ✓ |
+| 7 | `Hud/TimePanel` | ✓ | — | — | — | — | ✓ | — | ✓ | — |
 | 8 | `Screens/OfferingWindow` | — | — | — | — | — | ✓ | — | — | — |
 | 9 | `MainMenu` | — | — | — | — | — | — | ✓ | — | — |
 | 10 | `PauseMenu` | — | — | — | — | — | — | — | ✓ | — |
+| 11 | `Dim` | — | — | — | — | — | — | ✓ | ✓ | — |
 
-Строка 0 читается как «только живая игра»: на выборе зоны и перка, подъёме острова, мета-экране, в окне конца
-цикла, в главном меню и на паузе HUD скрыт целиком, панель эры и панель перков вместе с ним (своих строк у них нет). Поэтому смена цены и
+| # | Group | fadeIn | fadeInDelay | fadeOut | slide |
+|---|-------|:---:|:---:|:---:|:---:|
+| 0 | `Hud` | 0.3 | 0.15 | 0.2 | — |
+| 9 | `MainMenu` | 0.3 | 0.15 | 0.25 | (0, 6) |
+| 10 | `PauseMenu` | 0.15 | — | 0.15 | — |
+| 11 | `Dim` | 0.15 | — | 0.35 | — |
+
+У остальных строк нули — их группы появляются и исчезают резко. Play в главном меню: меню (вместе с иконками)
+уезжает вверх и гаснет за 0.25 с, `Dim` — за 0.35, HUD проявляется через 0.15 с за 0.3, а под ними `GameTime`
+разгоняет время с нуля за 0.6 с (`MainMenuState.WakeSeconds`). Main Menu на паузе: окно гаснет за 0.15, HUD — за
+0.2, меню приезжает сверху через 0.15 с; `Dim` и остановленное время уже на месте. Торможение и разгон паузы —
+`PauseState.FreezeSeconds` / `ResumeSeconds` (0.15 / 0.25 с).
+
+Строка 0 читается как «живая игра и пауза»: на выборе зоны и перка, подъёме острова, мета-экране, в окне конца
+цикла и в главном меню HUD скрыт целиком, панель эры и панель перков вместе с ним (своих строк у них нет); на паузе
+он остаётся под окном, за `Dim`, который ловит клики (строки 4–7 тоже отмечают `Pause` — иначе под окном висел бы
+пол-HUD). Поэтому смена цены и
 высоты блока эры игроку не видна: HUD возвращается уже с новыми ценами. Строки 4–6 — три виджета стройки всю
 живую игру, пока игрок их не спрятал. Строка 7 — лента времени: у её CanvasGroup включён **Ignore Parent Groups**,
 поэтому она не зависит от `Hud` и видна ещё в окне конца цикла — ромб подношения стоит в кружке над окном (на
 макете окна ленты нет — снять `OfferingEnd` в строке 7, если её там не нужно). Строка 8 — окно подношения, только
 в своём режиме. **В окне конца цикла запасов не видно** — если их нужно видеть, отметить `OfferingEnd` у `Hud`.
-Строки 9–10 — стартовое окно и пауза, каждое в своём режиме; остров под ними виден, но стоит. Игра загружается в
+Строки 9–10 — стартовое окно и пауза, каждое в своём режиме; остров под ними виден, но стоит. Строка 11 — их
+общая подложка `Dim`: на переходе пауза → меню она не гаснет и не зажигается заново. Игра загружается в
 режим `MainMenu` (`UIModeChangedEvent.BootMode`): с него `UIVisibility` начинает в своём `Awake`, так что
 альфа групп, выставленная в префабе, на старте не важна. Биты бывших режимов `Build` (`1 << 1`) и `PrestigeConfirm` (`1 << 5`) в коде оставлены пустыми, поэтому
 маски, сохранённые с ними, читаются как раньше.

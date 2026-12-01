@@ -39,7 +39,7 @@ namespace LittlePeeps
         public void Enter()
         {
             complete = false;
-            Time.timeScale = 0f;                 // freeze + block world input for the transition
+            GameTime.Freeze();                   // freeze + block world input for the transition
 
             // No sequencer means no transition to play, not a transition to wait on forever.
             if (ageSequencer == null)
@@ -57,7 +57,7 @@ namespace LittlePeeps
 
         public void Exit()
         {
-            Time.timeScale = 1f;
+            GameTime.Run();
         }
 
         public void Tick()

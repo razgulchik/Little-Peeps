@@ -34,6 +34,11 @@ namespace LittlePeeps
         // the meta perks the reset just took away, so the next Play builds a fresh one.
         private bool runFresh = true;
 
+        // How long the island takes to wake up after Play or Continue (real seconds): time eases from a
+        // standstill to full speed while the menu fades away (UIVisibility), so the game starts under the
+        // player's eyes instead of with a jolt. The pause leaves the same way, quicker (PauseState).
+        private const float WakeSeconds = 0.6f;
+
         // Set when the menu cannot be shown. Acted on in Tick, for PerkSelectionState's reason: leaving
         // from inside Enter would run this object's Exit before its Enter had returned.
         private bool leaveImmediately;
@@ -69,7 +74,7 @@ namespace LittlePeeps
             }
 
             // Frozen: the island is the menu's backdrop, and nothing in it may move — or earn — meanwhile.
-            Time.timeScale = 0f;
+            GameTime.Freeze();
             EventBus<UIModeChangedEvent>.Publish(new UIModeChangedEvent { Mode = UIMode.MainMenu });
             EventBus<BackRequestedEvent>.Subscribe(OnBackRequested);
             ui.Show(runEntered, Play, Continue, NewRun, OpenSettings, Quit);
@@ -84,7 +89,7 @@ namespace LittlePeeps
             if (ui != null) ui.Hide();
 
             // Unconditional, like the freezing gameplay states.
-            Time.timeScale = 1f;
+            GameTime.RunOver(WakeSeconds);
         }
 
         public void Tick()

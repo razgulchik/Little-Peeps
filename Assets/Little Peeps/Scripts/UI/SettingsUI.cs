@@ -15,7 +15,8 @@ namespace LittlePeeps
     //
     // Its visibility is its own and NOT a row in UIVisibility, for ConfirmDialog's reason: it opens over
     // two modes (the main menu and the pause), so "is it on screen" means "is it open", which no mode can
-    // say. The object must stay ACTIVE — the CanvasGroup is what hides it.
+    // say. The object must stay ACTIVE — the CanvasGroup is what hides it. It fades in (real time — the game
+    // is frozen under it) and closes at once, so it never overlaps the window it hands the screen back to.
     [RequireComponent(typeof(CanvasGroup))]
     public class SettingsUI : MonoBehaviour
     {
@@ -39,7 +40,10 @@ namespace LittlePeeps
 
         private const string ResetDoneText = "Progress Reset";
 
+        private const float FadeInSeconds = 0.12f;
+
         private CanvasGroup group;
+        private CanvasGroupFader fader;
         private Selectable resetLook;
         private Action onClose;
         private Action onReset;
@@ -52,12 +56,13 @@ namespace LittlePeeps
 
         // Lazy, so Show works before Awake has run.
         private CanvasGroup Group => group != null ? group : group = GetComponent<CanvasGroup>();
+        private CanvasGroupFader Fader => fader ??= new CanvasGroupFader(Group);
 
         private void Awake()
         {
             if (resetLabel != null) resetText = resetLabel.text;
             if (resetButton != null) resetLook = resetButton.GetComponent<Selectable>();
-            if (!IsOpen) UIVisibility.Set(Group, false);
+            if (!IsOpen) Fader.Set(false);
         }
 
         private void OnEnable()
@@ -107,7 +112,7 @@ namespace LittlePeeps
             }
 
             IsOpen = true;
-            UIVisibility.Set(Group, true);
+            Fader.Fade(true, FadeInSeconds);
         }
 
         // Back, and Esc through the caller: close, then hand the screen back.
@@ -129,7 +134,7 @@ namespace LittlePeeps
             onClose = null;
             onReset = null;
             IsOpen = false;
-            UIVisibility.Set(Group, false);
+            Fader.Set(false);
         }
 
         private void OnVolumeChanged(float steps)

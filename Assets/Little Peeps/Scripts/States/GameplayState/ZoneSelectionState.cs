@@ -77,7 +77,7 @@ namespace LittlePeeps
             }
 
             cmd.Execute();                       // pay + currentAge++ + apply modifiers
-            Time.timeScale = 0f;                 // freeze + block world input for the pick
+            GameTime.Freeze();                   // freeze + block world input for the pick
 
             var offers = islandSystem != null ? islandSystem.ProposeZones() : new List<ZoneOffer>();
 
@@ -117,7 +117,7 @@ namespace LittlePeeps
 
             // Unconditional, like the other frozen states: whichever way we leave, the game must not
             // stay frozen. AgeTransitionState freezes it again on the very next line when it follows.
-            Time.timeScale = 1f;
+            GameTime.Run();
         }
 
         public void Tick()

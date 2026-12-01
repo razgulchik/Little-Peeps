@@ -69,6 +69,7 @@ namespace LittlePeeps
             innerFsm.ChangeState(playingState);
             EventBus<AgeAdvanceRequestedEvent>.Subscribe(OnAgeAdvanceRequested);
             EventBus<BackRequestedEvent>.Subscribe(OnBackRequested);
+            EventBus<PauseRequestedEvent>.Subscribe(OnPauseRequested);
         }
 
         // Back to the main menu. The inner states are left too — Clear runs the top one's Exit (the pause:
@@ -78,6 +79,7 @@ namespace LittlePeeps
         {
             EventBus<AgeAdvanceRequestedEvent>.Unsubscribe(OnAgeAdvanceRequested);
             EventBus<BackRequestedEvent>.Unsubscribe(OnBackRequested);
+            EventBus<PauseRequestedEvent>.Unsubscribe(OnPauseRequested);
             innerFsm.Clear();
         }
 
@@ -146,6 +148,13 @@ namespace LittlePeeps
 
             if (innerFsm.Current == playingState) innerFsm.Push(pauseState);
             else if (innerFsm.Current == pauseState) pauseState.Back();
+        }
+
+        // The HUD's menu button: the pause, from normal play only. Over any other screen the HUD is hidden, and
+        // a click that slipped through must not cut into a decision the game is waiting on.
+        private void OnPauseRequested(PauseRequestedEvent _)
+        {
+            if (pauseState != null && innerFsm.Current == playingState) innerFsm.Push(pauseState);
         }
 
         // Start an age only from normal play (not mid-transition, not over another screen) and only when

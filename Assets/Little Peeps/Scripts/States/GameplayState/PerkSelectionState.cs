@@ -110,7 +110,7 @@ namespace LittlePeeps
             // Freeze while the player decides: units must not keep bouncing and resources must not keep
             // accruing during a choice that lasts as long as they want it to. UI clicks are unaffected —
             // the EventSystem runs in Update, which timeScale does not gate.
-            Time.timeScale = 0f;
+            GameTime.Freeze();
 
             // The screen is going up for real — an empty roll or a missing panel has already left above,
             // so the mode never names a screen that does not appear.
@@ -127,7 +127,7 @@ namespace LittlePeeps
 
             // Unconditional, like AgeTransitionState: whichever way we leave, the game
             // must not stay frozen. Harmless when we never froze — the value is already 1.
-            Time.timeScale = 1f;
+            GameTime.Run();
         }
 
         public void Tick()

@@ -71,7 +71,7 @@ namespace LittlePeeps
 
             // Asked BEFORE freezing: a window that could not show must not leave the game frozen with nothing
             // on screen to answer.
-            Time.timeScale = 0f;
+            GameTime.Freeze();
             EventBus<UIModeChangedEvent>.Publish(new UIModeChangedEvent { Mode = UIMode.OfferingEnd });
         }
 
@@ -83,7 +83,7 @@ namespace LittlePeeps
             if (window != null) window.Hide();
 
             // Unconditional, like the other freezing states.
-            Time.timeScale = 1f;
+            GameTime.Run();
         }
 
         public void Tick()

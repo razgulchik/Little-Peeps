@@ -10,7 +10,10 @@ namespace LittlePeeps
     //   - no run in progress: Play / Settings / Quit;
     //   - a run in progress:  Continue / New Run / Settings / Quit.
     //
-    // The buttons sit in a Vertical Layout Group, so the ones put away leave no gap.
+    // Laid out around the island, which the menu sits over without covering: the title above it, the big
+    // button (Play, or Continue with New Run under it) below it, Settings and Quit as icons in the top-right
+    // corner. The buttons below the island sit in a Vertical Layout Group, so the ones put away leave no gap
+    // and Continue takes Play's place.
     //
     // Visibility is NOT this panel's job — UIVisibility shows it on UIMode.MainMenu — but the object must
     // stay ACTIVE, for PerkSelectionUI's reason: a panel authored inactive would run its Awake inside the
@@ -18,8 +21,9 @@ namespace LittlePeeps
     [RequireComponent(typeof(CanvasGroup))]
     public class MainMenuUI : MonoBehaviour
     {
-        [Tooltip("The title and the buttons — put away while the settings are up, which take their place.")]
-        [SerializeField] private GameObject panel;
+        [Tooltip("The buttons and the corner icons — put away while the settings are up, which take their " +
+                 "place. The title is not in it: it stays over the settings window.")]
+        [SerializeField] private GameObject controls;
 
         [Tooltip("Shown while there is no run to continue.")]
         [SerializeField] private Button playButton;
@@ -59,9 +63,9 @@ namespace LittlePeeps
         // into the game, and a missing Play is a game nobody can start.
         private void Start()
         {
-            if (panel == null || playButton == null || continueButton == null || newRunButton == null ||
+            if (controls == null || playButton == null || continueButton == null || newRunButton == null ||
                 settingsButton == null || quitButton == null)
-                Debug.LogError($"[MainMenuUI] '{name}' is missing its panel or one of its buttons — the main menu " +
+                Debug.LogError($"[MainMenuUI] '{name}' is missing its controls or one of its buttons — the main menu " +
                                "may offer no way into the game.", this);
         }
 
@@ -99,7 +103,7 @@ namespace LittlePeeps
 
         public void SetPanelShown(bool shown)
         {
-            if (panel != null) panel.SetActive(shown);
+            if (controls != null) controls.SetActive(shown);
         }
 
         private void Play() => onPlay?.Invoke();

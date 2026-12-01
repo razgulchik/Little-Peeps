@@ -113,6 +113,11 @@ namespace LittlePeeps
     // perk pick, the end of a cycle, the meta screen) ignore it: each is a decision the game waits on.
     public struct BackRequestedEvent { }
 
+    // Published by the HUD's menu button (PauseButtonUI): open the pause. Only from normal play
+    // (GameplayContainerState) — the same door the back key opens, for the player who uses the mouse. Not
+    // BackRequestedEvent: "back" means the topmost step back, which over the pause would close it again.
+    public struct PauseRequestedEvent { }
+
     // Which screen the game is showing. Published by whichever gameplay state puts that screen up, so
     // "what is on screen" has exactly one source and the FSM stack IS that source — UIVisibility maps it
     // onto CanvasGroups, and no panel has to know about any other panel.

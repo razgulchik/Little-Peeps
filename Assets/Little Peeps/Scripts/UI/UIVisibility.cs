@@ -16,6 +16,11 @@ namespace LittlePeeps
     // CanvasGroup alpha multiplies down the chain and a non-interactable parent disables its children.
     // So a group only needs a row when it differs from its parent.
     //
+    // A row can fade instead of cutting (its own timings, in real time — the menus fade over a frozen game).
+    // A change of MODE fades; the boot and the build panel switch below stay cuts. That is how Play on the
+    // main menu becomes one gentle hand-over rather than a swap: the menu and the dim fade out while the HUD
+    // fades in a beat later (and GameTime wakes the island under them).
+    //
     // One switch besides the mode: the player can hide the build panel (BuildPanelShownEvent). A row marked
     // to follow it is visible only while its mode says so AND the panel is shown — still this table's row,
     // so the group keeps one owner instead of a button writing over what the mode just set.
@@ -32,6 +37,20 @@ namespace LittlePeeps
 
             [Tooltip("Also hidden while the player has the build panel hidden (the build button / its key).")]
             public bool followsBuildPanel;
+
+            [Tooltip("Seconds (real time) to fade in when a mode change shows it. 0 = at once.")]
+            public float fadeIn;
+
+            [Tooltip("Seconds (real time) to wait before fading in — so it arrives after what it replaces has " +
+                     "started to leave.")]
+            public float fadeInDelay;
+
+            [Tooltip("Seconds (real time) to fade out when a mode change hides it. 0 = at once.")]
+            public float fadeOut;
+
+            [Tooltip("Canvas pixels it drifts toward as it fades out, and arrives from as it fades in. Leave at " +
+                     "zero for a group a layout places.")]
+            public Vector2 slide;
         }
 
         [Tooltip("One row per CanvasGroup whose visibility depends on the mode. Anything not listed is " +
@@ -43,12 +62,20 @@ namespace LittlePeeps
         private UIMode mode = UIModeChangedEvent.BootMode;
         private bool buildPanelShown = true;
 
+        // One per row, in the same order, made in Awake from the groups as authored.
+        private CanvasGroupFader[] faders;
+
         // The mode the game boots into (the main menu), applied before any event can arrive. GameBootstrap.Awake
         // builds the FSM — and so publishes the first mode — and Unity gives no order between that Awake and
         // this one. Establishing the boot mode here makes the order irrelevant instead of depending on
         // it: either the event arrives and is applied, or it was missed and this already said the same
         // thing. Same rule the build panel's widgets follow: they boot live.
-        private void Awake() => Apply();
+        private void Awake()
+        {
+            faders = new CanvasGroupFader[groups.Count];
+            for (int i = 0; i < groups.Count; i++) faders[i] = new CanvasGroupFader(groups[i].group);
+            Apply(fade: false);
+        }
 
         private void OnEnable()
         {
@@ -76,23 +103,28 @@ namespace LittlePeeps
         private void OnModeChanged(UIModeChangedEvent e)
         {
             mode = e.Mode;
-            Apply();
+            Apply(fade: true);
         }
 
         private void OnBuildPanelShown(BuildPanelShownEvent e)
         {
             buildPanelShown = e.Shown;
-            Apply();
+            Apply(fade: false);
         }
 
         // Every row, every time: the table is the state, so nothing can drift out of sync with a mode it
-        // happened not to be told about.
-        private void Apply()
+        // happened not to be told about. A row already where it should be is left alone (a fade in flight
+        // keeps going).
+        private void Apply(bool fade)
         {
             for (int i = 0; i < groups.Count; i++)
             {
                 var row = groups[i];
-                Set(row.group, (row.visibleIn & mode) != 0 && (!row.followsBuildPanel || buildPanelShown));
+                bool visible = (row.visibleIn & mode) != 0 && (!row.followsBuildPanel || buildPanelShown);
+
+                if (!fade) faders[i].Set(visible);
+                else if (visible) faders[i].Fade(true, row.fadeIn, row.fadeInDelay, row.slide);
+                else faders[i].Fade(false, row.fadeOut, 0f, row.slide);
             }
         }
 

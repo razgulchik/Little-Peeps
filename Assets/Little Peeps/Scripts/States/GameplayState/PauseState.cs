@@ -9,7 +9,11 @@ namespace LittlePeeps
     //
     // Being on top of PlayingState is the whole pause as far as the run is concerned: the offering clock,
     // the play time and the age advance all run only while normal play is current. timeScale 0 stops what
-    // moves (units, animals, physics), as on every screen over the game.
+    // moves (units, animals, physics), as on every screen over the game — here eased, not cut: the island
+    // coasts to a stop as the window comes up, and gathers speed again on Resume (GameTime).
+    //
+    // Opened by the back key and by the HUD's menu button (PauseRequestedEvent), both through
+    // GameplayContainerState, which pushes it only over normal play.
     //
     // Main Menu keeps the run: it is written as the bookmark (GameBootstrap hands that in with toMainMenu) and
     // waits under the main menu for Continue. Quit writes it too, on the way out (GameBootstrap.OnApplicationQuit),
@@ -24,6 +28,11 @@ namespace LittlePeeps
         // The app FSM's way to the main menu, from GameBootstrap: this state lives in the gameplay FSM and
         // the menu is a state of the app FSM around it, built after it.
         private readonly Action toMainMenu;
+
+        // How long the game takes to stop under the opening pause, and to get going again after Resume (real
+        // seconds). Short: the pause has to answer at once, the ease only keeps it from being a jolt.
+        private const float FreezeSeconds = 0.15f;
+        private const float ResumeSeconds = 0.25f;
 
         // Set when the screen cannot be shown. Acted on in Tick, for PerkSelectionState's reason: leaving
         // from inside Enter would run this object's Exit before its Enter had returned.
@@ -53,7 +62,7 @@ namespace LittlePeeps
                 return;
             }
 
-            Time.timeScale = 0f;
+            GameTime.FreezeOver(FreezeSeconds);
             EventBus<UIModeChangedEvent>.Publish(new UIModeChangedEvent { Mode = UIMode.Pause });
             ui.Show(Resume, OpenSettings, ToMainMenu, Quit);
         }
@@ -66,8 +75,9 @@ namespace LittlePeeps
             if (settings != null) settings.Hide();
             if (ui != null) ui.Hide();
 
-            // Unconditional, like the other freezing states.
-            Time.timeScale = 1f;
+            // Unconditional, like the other freezing states. On the way to the main menu MainMenuState.Enter
+            // freezes straight after this, and GameTime drops this ramp for it.
+            GameTime.RunOver(ResumeSeconds);
         }
 
         public void Tick()

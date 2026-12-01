@@ -50,7 +50,7 @@ namespace LittlePeeps
             }
 
             // Frozen like the question before it: the old run waits underneath, and nothing may move in it.
-            Time.timeScale = 0f;
+            GameTime.Freeze();
             EventBus<UIModeChangedEvent>.Publish(new UIModeChangedEvent { Mode = UIMode.MetaUpgrades });
             ui.Show(prestigeSystem, StartNextRun);
         }
@@ -60,7 +60,7 @@ namespace LittlePeeps
             if (ui != null) ui.Hide();
 
             // Unconditional, like the other freezing states.
-            Time.timeScale = 1f;
+            GameTime.Run();
         }
 
         public void Tick()

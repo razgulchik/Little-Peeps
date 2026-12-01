@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace LittlePeeps
 {
-    // One row of the ResourcePanel: an icon plus an abbreviated amount label (e.g. "128.9k").
+    // One row of the ResourcePanel: an icon plus an abbreviated amount label (e.g. "42.3", "1256k").
     // Owns its own ReactiveValue subscription so it auto-updates and cleans itself up in OnDestroy
     // (no reliance on the panel to unsubscribe). The panel just maps a type to an icon and binds it.
     //
@@ -56,11 +56,12 @@ namespace LittlePeeps
         // Show a FIXED amount — a price, not a running total. Drops any live subscription first: a unit
         // that was tracking a wallet and is then re-bound to a price must stop following the wallet, or
         // the next harvest would overwrite the price with the player's balance.
+        // A fixed amount drops a trailing ".0" (a price of 50 reads "50"); the live balance keeps it.
         public void Bind(Sprite iconSprite, float amount)
         {
             Unsubscribe();
             SetIcon(iconSprite);
-            OnValueChanged(amount);
+            if (label != null) label.text = ResourceFormat.Abbreviate(amount);
         }
 
         // The ring outlines the icon's own sprite, so it follows every re-bind.
@@ -99,7 +100,7 @@ namespace LittlePeeps
 
         private void OnValueChanged(float newValue)
         {
-            if (label != null) label.text = ResourceFormat.Abbreviate(newValue);
+            if (label != null) label.text = ResourceFormat.AbbreviateBalance(newValue);
         }
     }
 }

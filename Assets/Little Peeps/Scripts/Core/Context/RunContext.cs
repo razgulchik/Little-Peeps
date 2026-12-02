@@ -87,7 +87,8 @@ namespace LittlePeeps
 
         // The offering cycle (OfferingSystem): the cycle the run is in (1-based) and the seconds of play it
         // has run for. Plain numbers, kept here rather than on the system so a save can carry them like the
-        // age. The seconds are a double for playSeconds' sake, see there.
+        // age. A cycle past the last entry means the run has finished a finite schedule. The seconds
+        // are a double for playSeconds' sake, see there.
         public int offeringCycle = 1;
         public double offeringElapsed;
 

@@ -24,7 +24,14 @@ namespace LittlePeeps
         private RunContext quotaRun;
         private int quotaCycle;
 
-        public void Initialize(RunContext context) => run = context;
+        // A new run, a different schedule, or the end of the final cycle changes the clock shown on the HUD.
+        public event System.Action ScheduleStateChanged;
+
+        public void Initialize(RunContext context)
+        {
+            run = context;
+            ScheduleStateChanged?.Invoke();
+        }
 
         // Another schedule for this play session (TestMode); the scene keeps the real one. Drops the cached
         // quota, which was built from the old schedule.
@@ -32,6 +39,7 @@ namespace LittlePeeps
         {
             schedule = def;
             quotaRun = null;
+            ScheduleStateChanged?.Invoke();
         }
 
         // Re-bind on every run after the first, AgeSystem's reason: a prestige must not leave the clock
@@ -39,7 +47,7 @@ namespace LittlePeeps
         private void OnEnable()  => EventBus<RunStartedEvent>.Subscribe(OnRunStarted);
         private void OnDisable() => EventBus<RunStartedEvent>.Unsubscribe(OnRunStarted);
 
-        private void OnRunStarted(RunStartedEvent e) => run = e.Run;
+        private void OnRunStarted(RunStartedEvent e) => Initialize(e.Run);
 
         private void Start()
         {
@@ -51,13 +59,13 @@ namespace LittlePeeps
         }
 
         // Whether there is a cycle to run at all: a schedule with something in it, and a run.
-        public bool IsActive => schedule != null && !schedule.IsEmpty && run != null;
+        public bool IsActive => run != null && schedule != null && schedule.HasCycle(run.offeringCycle);
 
-        public int Cycle => run != null ? run.offeringCycle : 0;
+        public int Cycle => IsActive ? run.offeringCycle : 0;
 
         // The current cycle's length — its own number of segments, so it changes from cycle to cycle.
         public float Duration => schedule != null && run != null ? schedule.SecondsOf(run.offeringCycle) : 0f;
-        public float Elapsed => run != null ? (float)run.offeringElapsed : 0f;
+        public float Elapsed => IsActive ? (float)run.offeringElapsed : 0f;
         public float TimeLeft => run != null ? Mathf.Max(0f, (float)(Duration - run.offeringElapsed)) : 0f;
 
         // The time strip's unit: one segment in seconds, the same for every cycle. Every cycle is a whole
@@ -144,13 +152,14 @@ namespace LittlePeeps
             return paid * Mathf.Clamp01(stats.PercentOf(StatId.OfferingRefund, res: type));
         }
 
-        // The next cycle starts: a fresh clock.
+        // Advancing past a finite schedule's last entry records completion in the saved cycle number.
         public void NextCycle()
         {
-            if (run == null) return;
+            if (!IsActive) return;
 
             run.offeringCycle++;
             run.offeringElapsed = 0.0;
+            if (!IsActive) ScheduleStateChanged?.Invoke();
         }
     }
 }

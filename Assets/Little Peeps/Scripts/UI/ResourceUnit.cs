@@ -71,6 +71,19 @@ namespace LittlePeeps
             if (ring != null) ring.sprite = iconSprite;
         }
 
+        // Width the unit to its number: the room its label has beyond the text, taken off the unit, so the
+        // backing ends one pixel past the last digit as it does in the full cell. For a line of units laid
+        // out one after another (OfferingWarning); the bar and the price grids keep the prefab's fixed cell.
+        // Whole pixels; calling it again after a new amount refits it.
+        public void FitToAmount()
+        {
+            if (label == null) return;
+
+            var rt = (RectTransform)transform;
+            float spare = label.rectTransform.rect.width - Mathf.Round(label.GetPreferredValues(label.text).x);
+            rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Round(rt.rect.width - spare));
+        }
+
         // Recolour the amount label — used by cost panels to flag a price the player can't pay yet.
         public void Tint(Color color)
         {

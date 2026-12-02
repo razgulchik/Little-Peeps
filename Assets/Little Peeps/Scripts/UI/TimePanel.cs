@@ -147,8 +147,20 @@ namespace LittlePeeps
         private int shownCycle = -1;
         private float shownMoved = -1f;
 
-        // From UIRoot (UIServices).
-        public void Initialize(UIServices ui) => offerings = ui.OfferingSystem;
+        // Keep the subscription while the finished island's clock is hidden so a new run restores it.
+        public void Initialize(UIServices ui)
+        {
+            if (offerings != null) offerings.ScheduleStateChanged -= RefreshSchedule;
+            offerings = ui.OfferingSystem;
+            if (offerings != null) offerings.ScheduleStateChanged += RefreshSchedule;
+            RefreshSchedule();
+        }
+
+        private void RefreshSchedule()
+        {
+            shownCycle = -1;
+            gameObject.SetActive(offerings != null && offerings.IsActive);
+        }
 
         private void Start()
         {
@@ -230,6 +242,7 @@ namespace LittlePeeps
 
         private void OnDestroy()
         {
+            if (offerings != null) offerings.ScheduleStateChanged -= RefreshSchedule;
             if (offeringLeft != null) Destroy(offeringLeft);
             if (offeringDiamond != null) Destroy(offeringDiamond);
             if (offeringRight != null) Destroy(offeringRight);
@@ -353,7 +366,7 @@ namespace LittlePeeps
                 ? handsHome + new Vector2(Mathf.Round(offeringStart - handsHomeX) - moved, 0f)
                 : handsHome;
 
-            LayoutStand(moved, riding, goneTick, lineEnd);
+            LayoutStand(moved, riding, waitingTick > 0, goneTick, lineEnd);
         }
 
         // An offering tick: its line ends on the belt, with the line (clipped where the line is); its big
@@ -372,7 +385,7 @@ namespace LittlePeeps
 
         // The stand and the dots: `goneTick` is the offering that left the stand last, `lineEnd` how far the
         // line has come out over the dots (both from Layout).
-        private void LayoutStand(float moved, bool riding, int goneTick, float lineEnd)
+        private void LayoutStand(float moved, bool riding, bool hasWaitingOffering, int goneTick, float lineEnd)
         {
             float goneLeft = BigLeft(nowX + goneTick * segmentWidth, moved);
             float goneRight = goneLeft + bigDiamond.sprite.rect.width;
@@ -386,21 +399,22 @@ namespace LittlePeeps
             // The dots show only right of the line and of a big diamond leaving over them: nothing of them
             // through it, nor left of it, where its line is.
             float shown = Mathf.Max(Mathf.Max(dotsLeft, goneRight), lineEnd);
-            dots.fillAmount = (dotsRight - shown) / (dotsRight - dotsLeft);
+            dots.fillAmount = hasWaitingOffering ? (dotsRight - shown) / (dotsRight - dotsLeft) : 0f;
 
             // On the stand: the big diamond until this cycle's offering leaves, then the small one — in from
             // behind the right edge once the big one is off the stand, at the belt's speed.
-            bigDiamond.enabled = !riding;
+            bigDiamond.enabled = hasWaitingOffering && !riding;
             float smallLeft = stripRight;
-            if (riding)
+            bool showNext = riding && hasWaitingOffering;
+            if (showNext)
             {
                 float home = Mathf.Round(handsHomeX - offeringDiamond.rect.width / 2f);
                 smallLeft = Mathf.Max(home, stripRight + goneRight - standLeft);
                 Place(stand, 0, riders, offeringDiamond, smallLeft - stripLeft);
             }
-            HideFrom(stand, riding ? 1 : 0);
+            HideFrom(stand, showNext ? 1 : 0);
 
-            if (standDots != null) LayoutStandDots(riding, goneRight, smallLeft);
+            if (standDots != null) LayoutStandDots(showNext, goneRight, smallLeft);
         }
 
         // The dots under the stand show between the big diamond leaving and the small one coming in — none

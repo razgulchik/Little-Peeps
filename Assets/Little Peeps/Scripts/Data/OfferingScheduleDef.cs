@@ -12,12 +12,8 @@ namespace LittlePeeps
     // whole number of segments, so its offering always stands on a tick of the strip. segmentSeconds is the
     // one knob for the pace of the whole run.
     //
-    // The list is authored cycle by cycle — "first only wood, then wood and food, then metal" is a design
-    // decision, not a formula. A run is endless, so past the last entry the last set keeps coming back,
-    // a little bigger every cycle (growthPastEnd), and as long as the last entry. The quota does NOT look
-    // at the ages: a resource the player cannot produce yet is demanded all the same — the gods set the
-    // pace, buying ages is how to keep up with it. So an entry must not ask for a resource before a normal
-    // player reaches the age that opens it.
+    // Each entry sets the quota for its point in play time. A finite schedule finishes after its last
+    // entry. A repeating schedule uses that entry's duration and grows its quota for each extra cycle.
     [CreateAssetMenu(menuName = "LittlePeeps/Offering Schedule")]
     public class OfferingScheduleDef : ScriptableObject
     {
@@ -31,8 +27,11 @@ namespace LittlePeeps
                  "asks for. Empty = no offerings at all, the cycle is switched off.")]
         public List<OfferingQuota> cycles = new();
 
-        [Tooltip("Past the last entry the last set repeats, multiplied by this once per extra cycle: " +
-                 "1.25 = each cycle past the list asks a quarter more than the one before.")]
+        [Tooltip("Finish offerings after the last listed cycle. The island continues after the final perk pick.")]
+        public bool stopAfterLastCycle;
+
+        [Tooltip("For repeating schedules, multiply the last quota by this factor per extra cycle. " +
+                 "A factor of 1.25 adds 25% per cycle.")]
         [Min(1f)] public float growthPastEnd = 1.25f;
 
         [Tooltip("Every N-th cycle is special (3 = cycles 3, 6, 9…). 0 = none.")]
@@ -40,17 +39,20 @@ namespace LittlePeeps
 
         public bool IsEmpty => cycles == null || cycles.Count == 0;
 
-        public bool IsSpecial(int cycle) => IsSpecialCycle(cycle, specialEvery);
+        public bool HasCycle(int cycle) => cycle > 0 && !IsEmpty && (!stopAfterLastCycle || cycle <= cycles.Count);
+
+        public bool IsSpecial(int cycle) => HasCycle(cycle) && IsSpecialCycle(cycle, specialEvery);
 
         // What cycle `cycle` (1-based) asks for — a fresh list, the caller may keep it.
-        public List<ResourceCost> QuotaOf(int cycle) => QuotaFor(cycles, growthPastEnd, cycle);
+        public List<ResourceCost> QuotaOf(int cycle) =>
+            HasCycle(cycle) ? QuotaFor(cycles, growthPastEnd, cycle) : new List<ResourceCost>();
 
         // How long cycle `cycle` (1-based) lasts, in segments and in seconds.
-        public int SegmentsOf(int cycle) => SegmentsFor(cycles, cycle);
-        public float SecondsOf(int cycle) => SecondsFor(cycles, segmentSeconds, cycle);
+        public int SegmentsOf(int cycle) => HasCycle(cycle) ? SegmentsFor(cycles, cycle) : 0;
+        public float SecondsOf(int cycle) => HasCycle(cycle) ? SecondsFor(cycles, segmentSeconds, cycle) : 0f;
 
         // How many segments the run has gone through when cycle `cycle` starts — its years so far.
-        public int StartSegmentOf(int cycle) => StartSegmentFor(cycles, cycle);
+        public int StartSegmentOf(int cycle) => HasCycle(cycle) ? StartSegmentFor(cycles, cycle) : 0;
 
         // The rules themselves, pure and static so they can be pinned without an asset.
         public static bool IsSpecialCycle(int cycle, int every) => every > 0 && cycle > 0 && cycle % every == 0;

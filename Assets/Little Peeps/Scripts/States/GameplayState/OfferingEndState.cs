@@ -91,11 +91,10 @@ namespace LittlePeeps
             if (leaveTo != null) gameplayFsm.ChangeState(leaveTo);
         }
 
-        // Offer: pay, then the next cycle, then the perk the offering earned — from the pool of the cycle
-        // that was PAID, so its grade is read before the cycle turns. The next cycle starts BEFORE the pick,
-        // so the clock is already the new one's when play resumes. A payment refused here cannot happen
-        // (Pay is greyed out unless the stock covers it, and the game has been frozen since); if it ever
-        // did, back to play with the cycle still over — the container asks again on its next Tick.
+        // Pay, advance the schedule and award the perk from the cycle that was paid. Advancing the final
+        // cycle stops the clock. Its perk pick returns to ordinary play like any other.
+        // Pay is enabled only with enough stock. If payment fails, returning to play lets the container
+        // open the outstanding offering again on its next tick.
         private void OnOffer()
         {
             if (!offerings.TryOffer())

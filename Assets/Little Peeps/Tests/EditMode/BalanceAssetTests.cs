@@ -118,8 +118,8 @@ namespace LittlePeeps.Tests
             EnterAge(5);
             Harvest(Build("sluice"), miner.type);
             Harvest(Build("smithy"), UnitType.Unassigned);
-            CheckOfferings(9, offerings.cycles.Count + 1);
-            for (int age = 6; age <= 1 + offerings.cycles.Count / 2; age++) EnterAge(age);
+            CheckOfferings(9, offerings.cycles.Count);
+            for (int age = 6; age <= 20; age++) EnterAge(age);
         }
 
         [TestCase(UnitType.Unassigned, 0.15f)]
@@ -200,7 +200,7 @@ namespace LittlePeeps.Tests
         }
 
         [Test]
-        public void OfferingTotalsGrowFromTheOpeningQuotaWithCompoundingIncreases()
+        public void OfferingMilestonesEndAtOneMillionOnTheThirtiethCycle()
         {
             var schedule = Load<OfferingScheduleDef>("OfferingDef/Offering Schedule Def");
             var first = schedule.QuotaOf(1).ToDictionary(row => row.resourceType, row => row.amount);
@@ -209,17 +209,25 @@ namespace LittlePeeps.Tests
             Assert.That(first[ResourceType.Food], Is.EqualTo(3f));
             Assert.That(first[ResourceType.Wood], Is.EqualTo(4f));
 
-            double total = 7;
-            double increase = 8;
+            var milestones = new Dictionary<int, int>
+            {
+                { 2, 27 }, { 3, 100 }, { 5, 1_000 }, { 10, 10_000 }, { 20, 100_000 }, { 30, 1_000_000 }
+            };
+            Assert.That(schedule.cycles.Count, Is.EqualTo(30));
+            float previous = 7;
             for (int cycle = 2; cycle <= schedule.cycles.Count; cycle++)
             {
-                total += increase;
                 var quota = schedule.QuotaOf(cycle);
                 Assert.That(quota.All(row => row.amount == Mathf.Floor(row.amount)), Is.True, $"Cycle {cycle}");
-                double roundedTotal = System.Math.Round(total, System.MidpointRounding.AwayFromZero);
-                Assert.That(quota.Sum(row => (double)row.amount), Is.EqualTo(roundedTotal), $"Cycle {cycle}");
-                increase *= 1.5;
+                float total = quota.Sum(row => row.amount);
+                Assert.That(total, Is.GreaterThan(previous), $"Cycle {cycle}");
+                if (milestones.TryGetValue(cycle, out int expected))
+                    Assert.That(total, Is.EqualTo(expected), $"Cycle {cycle}");
+                previous = total;
             }
+            Assert.That(schedule.HasCycle(31), Is.False);
+            Assert.That(schedule.QuotaOf(31), Is.Empty);
+            Assert.That(schedule.SegmentsOf(31), Is.Zero);
         }
 
         [Test]
@@ -233,26 +241,23 @@ namespace LittlePeeps.Tests
                 new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Coins },
                 new[] { ResourceType.Stone, ResourceType.Coins, ResourceType.Metal },
             };
-            int lastCycle = schedule.cycles.Count;
-            for (int age = 2; age <= 1 + lastCycle / 2; age++)
+            int cycle = 1;
+            for (int age = 2; age <= 20; age++)
             {
                 var price = Load<AgeDef>($"Ages/Age {age}").resourceCost;
                 var types = price.Select(row => row.resourceType).ToArray();
                 Assert.That(types.Distinct().Count(), Is.EqualTo(types.Length));
                 Assert.That(price.All(row => row.amount > 0), Is.True, $"Age {age}");
                 if (age <= 5) Assert.That(types, Is.EquivalentTo(earlyCosts[age - 2]));
-                int firstCycle = 2 * age - 3;
-                for (int cycle = firstCycle; cycle <= firstCycle + 1; cycle++)
+                int count = age <= 12 ? 2 : 1;
+                for (int i = 0; i < count; i++, cycle++)
                 {
                     var quota = schedule.QuotaOf(cycle);
                     Assert.That(quota.Select(row => row.resourceType), Is.EquivalentTo(types), $"cycle {cycle}");
                     Assert.That(quota.All(row => row.amount > 0), Is.True);
                 }
             }
-            var last = schedule.QuotaOf(lastCycle).ToDictionary(row => row.resourceType, row => row.amount);
-            var tail = schedule.QuotaOf(lastCycle + 1);
-            Assert.That(tail.Select(row => row.resourceType), Is.EquivalentTo(last.Keys));
-            Assert.That(tail.All(row => row.amount > last[row.resourceType]), Is.True);
+            Assert.That(cycle - 1, Is.EqualTo(schedule.cycles.Count));
         }
 
         [Test]
@@ -267,7 +272,6 @@ namespace LittlePeeps.Tests
                 var offerings = roots.SelectMany(go => go.GetComponentsInChildren<OfferingSystem>(true)).Single();
                 var schedule = Load<OfferingScheduleDef>("OfferingDef/Offering Schedule Def");
                 Assert.That(new SerializedObject(offerings).FindProperty("schedule").objectReferenceValue, Is.SameAs(schedule));
-                Assert.That(schedule.cycles.Count, Is.EqualTo(2 * (ages.LastAge - 1)));
                 var run = new RunContext();
                 wallet.Initialize(run);
                 ages.Initialize(run);

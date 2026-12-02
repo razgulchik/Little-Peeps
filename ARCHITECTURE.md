@@ -788,21 +788,23 @@ be a whole texture, not a sheet's slice.
 
 ## The Offering Cycle — the run's frame
 
-Ages and perks are two separate axes: an age grows the island and grants its bonus (space), an
-offering earns a perk (power). The offering cycle is what frames a run: every cycle — a fixed stretch
-of PLAY time — the gods want a quota of resources, and the run lasts exactly as long as the player keeps
-paying.
+Ages expand the island and grant production bonuses. Offerings ask for resources at fixed intervals
+of play time and award perk picks. The normal island has 30 offerings. Paying the last one awards
+its perk pick and lets the player continue building and advancing ages.
 
 **Offering schedule.** `OfferingScheduleDef` stores the length of a segment in seconds, a list of
-cycles and their resource quotas, the growth factor past the end, and the frequency of special cycles.
+cycles and their resource quotas, and the frequency of special cycles. The normal schedule sets
+`stopAfterLastCycle`. Schedules that repeat their final entry use `growthPastEnd` to scale it.
 `QuotaFor` sums duplicate resource rows before rounding and payment. `SegmentsFor`, `SecondsFor` and
 `StartSegmentFor` determine each cycle's duration and position on the time strip.
 
 **Balance baseline.** A run starts in Age I and can buy 19 expansions through Age XX. Each row below
-gives the price to enter that age. The two timed offerings in its last column use the same resources.
-The first offering totals 7 units. The second adds 8 units, then each increase is 50% larger than
-the previous increase. Round the total to the nearest whole unit, with halves rounded up. Keep the
-unrounded values for the next calculation. From cycle 2, split the total in proportion to the corresponding age's prices.
+gives the price to enter that age and the timed offerings that use its resource mix. Ages II–XII
+each supply the mix for two offerings. Ages XIII–XX each supply the mix for one.
+The first two quotas total 7 and 27 units. Later totals reach 100 at offering 3, 1,000 at 5,
+10,000 at 10, 100,000 at 20 and 1,000,000 at 30. Between consecutive milestones, the total
+grows by a constant percentage per offering. Round the interpolated total to the nearest whole unit,
+with halves rounded up, then split it in proportion to the corresponding age's prices.
 Assign whole units first and give any remaining units to the largest fractional shares. The schedule
 stores the resulting amounts. Advancing an age preserves the current quota and elapsed play time.
 
@@ -819,21 +821,20 @@ stores the resulting amounts. Advancing an age preserves the current quota and e
 | X | 100 | 120 | 65 | 55 | 40 | 17–18 |
 | XI | 165 | 175 | 85 | — | — | 19–20 |
 | XII | — | 195 | 110 | 85 | 55 | 21–22 |
-| XIII | 180 | — | 130 | 100 | 75 | 23–24 |
-| XIV | 220 | 250 | — | 100 | — | 25–26 |
-| XV | 185 | 215 | 125 | 85 | 75 | 27–28 |
-| XVI | — | 300 | 180 | 135 | 115 | 29–30 |
-| XVII | 300 | — | 220 | 155 | 145 | 31–32 |
-| XVIII | 370 | 400 | 170 | — | — | 33–34 |
-| XIX | — | 420 | 275 | 195 | 175 | 35–36 |
-| XX | 360 | 400 | 240 | 180 | 160 | 37–38 |
+| XIII | 180 | — | 130 | 100 | 75 | 23 |
+| XIV | 220 | 250 | — | 100 | — | 24 |
+| XV | 185 | 215 | 125 | 85 | 75 | 25 |
+| XVI | — | 300 | 180 | 135 | 115 | 26 |
+| XVII | 300 | — | 220 | 155 | 145 | 27 |
+| XVIII | 370 | 400 | 170 | — | — | 28 |
+| XIX | — | 420 | 275 | 195 | 175 | 29 |
+| XX | 360 | 400 | 240 | 180 | 160 | 30 |
 
-The first two offerings cost 3 Food and 4 Wood at 1:30, then 6 Food and 9 Wood at 3:30.
-The first Stone payment is 2 Stone at 6:00, the first Coin payment is 7 Coins at 10:00, and
-the first Metal payment is 27 Metal at 14:00. The total reaches 606 units on cycle 10, 35,460 on
-cycle 20 and 52,419,937 on cycle 38. Segments last 10 seconds. The first three cycles last 90, 120 and
-150 seconds. Each subsequent cycle lasts 120 seconds. After cycle 38 each of the five resource
-amounts grows by 30% per cycle, rounded up for payment. Every cycle offers common perks (`specialEvery` is 0).
+The first two offerings cost 3 Food and 4 Wood at 1:30, then 10 Food and 17 Wood at 3:30.
+The first Stone payment is 9 Stone at 6:00, the first Coin payment is 94 Coins at 10:00, and
+the first Metal payment is 397 Metal at 14:00. Segments last 10 seconds. The first three cycles
+last 90, 120 and 150 seconds. Each subsequent cycle lasts 120 seconds, so the final offering comes
+due after 60 minutes of play. Every cycle offers common perks (`specialEvery` is 0).
 
 Each purchased age adds 10% to production, except Ages IX and XX, which each add 20%.
 Together they grant +210% by Age XX. Age cards generate their bonus text from the same modifiers.
@@ -898,7 +899,9 @@ while `PlayingState` is current and opens `OfferingEndState` when the cycle runs
 offering is paid. The state is on `RunContext` (`offeringCycle` / `offeringElapsed`), so the system
 holds nothing a new run must reset; `Duration` is the current cycle's own (its segments ×
 `SegmentSeconds`); the current quota is cached per (run, cycle) because the HUD asks every frame. `RewardGrade`
-(special cycle → `PerkGrade.Special`) is read BEFORE `NextCycle`, which makes it the next cycle's.
+(special cycle → `PerkGrade.Special`) is read before `NextCycle` so the final offering awards its usual pick.
+After the last payment, `offeringCycle` points past the list and the HUD hides the offering clock.
+Loading that island preserves its completion. A new island starts at offering 1.
 No schedule or an empty one = the cycle is off (a warning): no quotas, no wrath, no perks from offerings.
 
 **Time is counted in segments.** A segment always lasts `segmentSeconds` and is always as long on the
@@ -1492,7 +1495,7 @@ onOffer, onWrath)`: the quota, **Pay the Offering** dead unless the stock covers
 always live but held to confirm — and only then freezes and announces `UIMode.OfferingEnd` (the window's
 own `UIVisibility` row): a window that cannot take an answer (inactive, a button missing) must not leave
 the game frozen with nothing to answer. Pay → `TryOffer` → the paid cycle's grade is read →
-`NextCycle` → `PerkSelectionState.For(grade)` (the clock is already the new cycle's when play resumes).
+`NextCycle` → `PerkSelectionState.For(grade)` (play resumes with the next timed offering, or with the offering clock hidden after the final pick).
 Wrath → `PrestigeSystem.CashIn` (which discards the run's bookmark before banking a point) →
 `MetaUpgradesState` — the run ends even if the cash-in is refused, since the player chose to end it. Wrath is the player's to accept at a full stock too, so this
 is also the way to end a run on purpose. Without a window (a wiring error, logged) the gods take what
@@ -1681,7 +1684,7 @@ belongs in a PlayMode assembly (none yet).
 | `PerkSystem` | MB | `RollPerks(age, run, grade = Common)`: weighted draw WITHOUT replacement from `PerkCatalogueDef`, filtered by `PerkDef.grade` (the two pools never mix), `minAge` (player's age number: `minAge 3` = offered once the run stands in the Age III) and the levels taken (`run.PerkLevel(perk) < perk.MaxLevel`: a perk comes back as its next level until the last is taken; `requires` = another perk taken at any level — one perk opening another; `requiresUpgrade` = a meta perk the run must have, `run.upgrades` — a perk that only makes sense on top of what the meta perk opens), fewer than `choicesOffered` when fewer are eligible (never filler). The dice are the run's: `IslandRng.Derive(run.seed, Hash("perks"), run.perkRolls++)`, never a global random — the same run at the same roll, with the same perks taken, is offered the same cards, so quitting on the pick cannot reroll it (without a run the roll is merely random). A special roll that finds NOTHING special eligible rolls the common pool instead (logged, same dice) — the offering was paid. `FindPerk(id)` — how a saved run finds its perks again. `ApplyPerk` takes the NEXT level: calls `perk.ApplyPerk(run, level)`, records it, then publishes `PerkAppliedEvent` (`Perk`, `Level`) — after both, so a listener already finds the level in `perksChosen`; a perk at its last level is left alone. Validates ids at startup (empty / duplicate = a future lost-perk bug). Never casts to `StatPerkDef` — a perk with behaviour is its own `PerkDef` subclass |
 | `PerkDef` / `StatPerkDef` / `UnlockStructurePerkDef` / `PerkCatalogueDef` | SO | A perk: `id` (the save key), `title`, `description` (empty = it describes itself), `icon` (the card, 29×29) and `smallIcon` (the HUD cell, 20×20 — a separate drawing), `grade` (the pool), `rarity` (`PerkRarity`, the colour of the card's frame and nothing else), `weight`, `minAge`, `requires`, `requiresUpgrade`; `MaxLevel`, `DescriptionAt(level)`, `GetResources`, `ApplyPerk(run, level)`. One subclass per KIND of effect: `StatPerkDef` = `LevelledModifier`s with `levels`; `UnlockStructurePerkDef` opens a `lockedUntilPerk` building (one level). The catalogue is the list that is rolled |
 | `OfferingSystem` | MB | The offering cycle (see its section): holds the `OfferingScheduleDef` and the `ResourceSystem`; the state lives on `RunContext` (re-bound on `RunStartedEvent`). `Advance(dt)` runs the clock and stops AT the end (`IsOver`); `CanOffer` / `TryOffer` pay the WHOLE quota out of the stock or nothing (`AddResource`, never the harvest gateway); `NextCycle` turns it. The clock for the strip: `Duration` (the current cycle's segments × `SegmentSeconds`), `Elapsed`, `TimeLeft`, `SegmentsOf(cycle)` (to place the offerings after this one), `StartSegmentOf(cycle)` (the years gone, for the strip's numbers). `Quota` is cached per (run, cycle) for the HUD; `IsSpecial`, `RewardGrade` (read BEFORE `NextCycle`). `UseSchedule(def)` — another schedule for this play session (`TestMode`). Decides nothing about WHEN — `GameplayContainerState` and `OfferingEndState` do. No schedule = the cycle is off (a warning) |
-| `OfferingScheduleDef` / `OfferingQuota` | SO | The cycle as data (LittlePeeps/Offering Schedule): `segmentSeconds` (one year of the strip, for the whole run), `cycles` (one `OfferingQuota` per cycle, cycle 1 first: `segments` — its length, at least one — and `resources`; a class of its own, since Unity cannot serialize a list of lists), `growthPastEnd` (the last set repeats ×growth per extra cycle, ceil; its length repeats as it is), `specialEvery`. `QuotaOf` returns a fresh list; `SegmentsOf` / `SecondsOf` / `StartSegmentOf`; the rules are static (`QuotaFor`, `SegmentsFor`, `SecondsFor`, `StartSegmentFor`, `IsSpecialCycle`) |
+| `OfferingScheduleDef` / `OfferingQuota` | SO | The cycle as data (LittlePeeps/Offering Schedule): `segmentSeconds` (one year of the strip, for the whole run), `cycles` (one `OfferingQuota` per cycle, cycle 1 first: `segments` — its length, at least one — and `resources`; a class of its own, since Unity cannot serialize a list of lists), `stopAfterLastCycle` (finish offerings on the last entry), `growthPastEnd` for repeating schedules (the last set repeats ×growth per extra cycle, ceil; its length repeats as it is), `specialEvery`. `QuotaOf` returns a fresh list; `SegmentsOf` / `SecondsOf` / `StartSegmentOf`; the rules are static (`QuotaFor`, `SegmentsFor`, `SecondsFor`, `StartSegmentFor`, `IsSpecialCycle`) |
 | `PrestigeSystem` | MB | The prestige economy, both halves; starts no run itself. EARN: `Calculate` = `PrestigeFormula.Points(run, meta)` — an age term (`agePoints` summed over the ages entered) and a harvest term, each paid only for what it BEATS of the profile's record, plus a time term every run is paid in full (see *MetaContext*); `CashIn` discards the run's bookmark FIRST (a run continued after it was paid could be paid twice; dying between the two loses one payout, never repeats one), then reads the payout and the gross terms BEFORE banking, banks, logs, saves — no age gate: the gods' wrath ends a run in any age (`OfferingEndState`), and a run too young to beat a record is paid only for its time. SPEND: the `upgrades` catalogue (`Upgrades`, in screen order; ids validated in `Start`; `FindUpgrade(id)` for a saved run), `FreePoints` / `IsTaken` / `CanTake` / `TryTake` / `TryReturn` over `MetaContext` — each take and return saves the profile. APPLY: `ApplyUpgrades(run)` — every taken upgrade through `RunContext.Grant`, called by `RunManager.StartNewRun`. `Initialize(meta)` forgets the taken upgrades the catalogue no longer has (their points free again) and saves at once. `SaveProfile` — after every change. `ResetProfile` (Settings → Reset Progress, main menu only): the profile reset in place, its file deleted, the saved run discarded |
 | `GlobalUpgradeDef` / `StatUpgradeDef` / `Start*UpgradeDef` / `FreeAgeUpgradeDef` / `GlobalUpgradeCatalogueDef` | SO | A meta perk: abstract base (`id` — the save key, `title`, `description` override over the generated text, `icon` — the cell's picture, `cost` + `Cost` (≥ 1) — the price in prestige points; no levels, one icon is one upgrade; `ApplyToRun(run)`; `AddStats(stats)` — the stat-sheet part of `ApplyToRun` and only that, what a continued run rebuilds its sheet with (a kind that writes the sheet does it there and calls it from `ApplyToRun`; one-time grants stay in `ApplyToRun`, see *Saves*); text: `ScreenText` = the override, else `GeneratedDescription()`), one subclass per KIND of effect like `PerkDef`. `StatUpgradeDef` (LittlePeeps/Meta/Stat Upgrade) = plain `StatModifier`s, through `AddStats`. `StartResourcesUpgradeDef` (…/Start Resources) = resources, ADDED to the config's into `run.resources` (not harvest — it can never pay prestige). `StartPerkPickUpgradeDef` (…/Start Perk Pick) = one owed pick at the start. `FreeAgeUpgradeDef` (…/Free Age) = the run's first `freeAges` ages cost nothing (several such upgrades add up): it only raises `run.freeAgesLeft`; the player still presses Expand Island and picks the zone, and a free age grants its bonus and counts for prestige like a paid one. It replaced Start Age, which skipped ages while the run was built. What opens carrying (Peep Magnetism) is a plain Stat Upgrade on `CarryCapacity`. The catalogue (LittlePeeps/Meta/Upgrade Catalogue) is the screen's list, one cell each, in its order; registration is explicit |
 | `SaveSystem` | MB | The two saves on disk (see *Saves*): picks the files (`meta.json`, `run.json`; `UseFiles` for test mode) and says in the console what happened. Profile: `Load` (never null — a fresh profile when nothing reads), `Save`, `DeleteSave`. Run: `LoadRun` (null when there is none or none reads), `HoldRun(snapshot, ms)` — the snapshot to write later, `WriteRun` — writes what is held (nothing held, nothing written), `ConsumeRun` (Continue: the file goes, the held snapshot stays the latest), `DiscardRun` (a new run, the cash-in, a reset: the file and the held snapshot go), `SetAsideRun` (a run that reads but cannot be put back: kept aside, not deleted) |

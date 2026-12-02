@@ -5,11 +5,12 @@ namespace LittlePeeps
     // The player's settings — the machine's, not the profile's: kept in PlayerPrefs, so a progress reset
     // never touches them and a later profile save does not have to carry them.
     //
-    // Volume is the one this game stores itself. The window mode is remembered by the player between
-    // launches on its own (Unity keeps the last screen mode and size), so it is only set here.
+    // Volume and statistics are the ones this game stores itself. The window mode is remembered by the player
+    // between launches on its own (Unity keeps the last screen mode and size), so it is only set here.
     public static class GameSettings
     {
         private const string VolumeKey = "LittlePeeps.Volume";
+        private const string StatisticsKey = "LittlePeeps.SendStatistics";
 
         // The whole game's volume, 0..1. AudioListener.volume, so it covers every sound, through a mixer
         // group or straight to the listener. Separate music and effects come with music and a mixer.
@@ -21,6 +22,20 @@ namespace LittlePeeps
                 float volume = Mathf.Clamp01(value);
                 PlayerPrefs.SetFloat(VolumeKey, volume);
                 AudioListener.volume = volume;
+            }
+        }
+
+        // Whether the game sends its statistics (Statistics). On until the player turns it off; applied the
+        // moment it changes, like the volume.
+        public static bool SendStatistics
+        {
+            get => PlayerPrefs.GetInt(StatisticsKey, 1) != 0;
+            set
+            {
+                if (value == SendStatistics) return;
+
+                PlayerPrefs.SetInt(StatisticsKey, value ? 1 : 0);
+                Statistics.SettingChanged(value);
             }
         }
 

@@ -47,6 +47,10 @@ namespace LittlePeeps
         public int offeringCycle;
         public double offeringElapsed;
         public double playSeconds;
+
+        // RunContext.runSeconds. A file from before it reads as 0: the run's time counts from the Continue.
+        public double runSeconds;
+
         public int perkPicksOwed;
         public int freeAgesLeft;
         public bool tiredGoHome;

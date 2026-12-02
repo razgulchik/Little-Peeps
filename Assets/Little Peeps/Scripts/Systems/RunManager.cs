@@ -174,6 +174,7 @@ namespace LittlePeeps
                 offeringCycle = run.offeringCycle,
                 offeringElapsed = run.offeringElapsed,
                 playSeconds = run.playSeconds,
+                runSeconds = run.runSeconds,
                 perkPicksOwed = run.perkPicksOwed,
                 freeAgesLeft = run.freeAgesLeft,
                 tiredGoHome = run.tiredGoHome,
@@ -240,6 +241,7 @@ namespace LittlePeeps
             run.offeringCycle = Mathf.Max(1, save.offeringCycle);
             run.offeringElapsed = Math.Max(0.0, save.offeringElapsed);
             run.playSeconds = Math.Max(0.0, save.playSeconds);
+            run.runSeconds = Math.Max(0.0, save.runSeconds);
             run.perkPicksOwed = Mathf.Max(0, save.perkPicksOwed);
             run.freeAgesLeft = Mathf.Max(0, save.freeAgesLeft);
             run.tiredGoHome = save.tiredGoHome;

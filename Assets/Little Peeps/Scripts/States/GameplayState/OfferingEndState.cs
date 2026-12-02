@@ -117,6 +117,7 @@ namespace LittlePeeps
                 Debug.LogWarning("[Offering] Wrath accepted but the cash-in was refused — the run ends unpaid.");
 
             Debug.Log($"[Offering] Wrath accepted at cycle {(run != null ? run.offeringCycle : 0)} — the run ends.");
+            Statistics.RunEnded(run);
 
             if (metaUpgrades != null)
             {

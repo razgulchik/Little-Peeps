@@ -98,6 +98,13 @@ namespace LittlePeeps
         // ahead of this one would end it a moment short and lose the point.
         public double playSeconds;
 
+        // Seconds of the whole run: normal play and every screen over it — the picks, the zone, the island
+        // rising, the offering's question — but not the pause, and not the meta screen after the run's end.
+        // Real time, since those screens stop the game's clock. Counted by GameplayContainerState, sent as the
+        // run ends (Statistics); runSeconds − playSeconds is the time spent on the screens. A double, for
+        // playSeconds' reason.
+        public double runSeconds;
+
         // Perk picks the run is owed at its start, shown one after another before play begins: one from
         // StartPerkPickUpgradeDef. GameplayContainerState opens the first, PerkSelectionState counts them down
         // and shows the rest in the same sitting. A pick that finds nothing to offer drops what is left — the

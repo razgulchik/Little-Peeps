@@ -5,13 +5,13 @@ using UnityEngine.UI;
 
 namespace LittlePeeps
 {
-    // The settings: volume, fullscreen, and — from the main menu only — Reset Progress. One window for both
-    // places it opens from (MainMenuState, PauseState); the caller brings what Back returns to and whether
-    // a reset is on offer, the window brings the controls.
+    // The settings: volume, fullscreen, sending statistics, and — from the main menu only — Reset Progress.
+    // One window for both places it opens from (MainMenuState, PauseState); the caller brings what Back
+    // returns to and whether a reset is on offer, the window brings the controls.
     //
-    // Volume and fullscreen apply the moment they change (GameSettings) — there is no Apply button, so
-    // Back only closes. Reset Progress is a HOLD, like Face the Wrath: it cannot be taken back, and the
-    // hold is its confirmation.
+    // Volume, fullscreen and statistics apply the moment they change (GameSettings) — there is no Apply
+    // button, so Back only closes. Reset Progress is a HOLD, like Face the Wrath: it cannot be taken back,
+    // and the hold is its confirmation.
     //
     // Its visibility is its own and NOT a row in UIVisibility, for ConfirmDialog's reason: it opens over
     // two modes (the main menu and the pause), so "is it on screen" means "is it open", which no mode can
@@ -28,6 +28,10 @@ namespace LittlePeeps
 
         [SerializeField] private Button fullscreenButton;
         [SerializeField] private TMP_Text fullscreenLabel;
+
+        [Tooltip("Sending the statistics (Statistics), on or off.")]
+        [SerializeField] private Button statisticsButton;
+        [SerializeField] private TMP_Text statisticsLabel;
 
         [Tooltip("Hidden when opened from the pause. A Button on the same object gives it the hover look; the " +
                  "answer is the hold.")]
@@ -69,6 +73,7 @@ namespace LittlePeeps
         {
             if (volumeSlider != null) volumeSlider.onValueChanged.AddListener(OnVolumeChanged);
             if (fullscreenButton != null) fullscreenButton.onClick.AddListener(ToggleFullscreen);
+            if (statisticsButton != null) statisticsButton.onClick.AddListener(ToggleStatistics);
             if (resetButton != null) resetButton.Confirmed += OnResetConfirmed;
             if (backButton != null) backButton.onClick.AddListener(Close);
         }
@@ -77,6 +82,7 @@ namespace LittlePeeps
         {
             if (volumeSlider != null) volumeSlider.onValueChanged.RemoveListener(OnVolumeChanged);
             if (fullscreenButton != null) fullscreenButton.onClick.RemoveListener(ToggleFullscreen);
+            if (statisticsButton != null) statisticsButton.onClick.RemoveListener(ToggleStatistics);
             if (resetButton != null) resetButton.Confirmed -= OnResetConfirmed;
             if (backButton != null) backButton.onClick.RemoveListener(Close);
         }
@@ -85,7 +91,8 @@ namespace LittlePeeps
         // only be left with Esc.
         private void Start()
         {
-            if (volumeSlider == null || fullscreenButton == null || resetButton == null || backButton == null)
+            if (volumeSlider == null || fullscreenButton == null || statisticsButton == null || resetButton == null ||
+                backButton == null)
                 Debug.LogError($"[SettingsUI] '{name}' is missing a control — a setting cannot be changed, or " +
                                "the window can only be closed with Esc.", this);
         }
@@ -104,6 +111,7 @@ namespace LittlePeeps
 
             fullscreen = GameSettings.Fullscreen;
             RefreshFullscreen();
+            RefreshStatistics();
 
             if (resetButton != null)
             {
@@ -162,6 +170,19 @@ namespace LittlePeeps
         private void RefreshFullscreen()
         {
             if (fullscreenLabel != null) fullscreenLabel.text = fullscreen ? "Fullscreen: On" : "Fullscreen: Off";
+        }
+
+        // Read back from the setting: unlike the window mode, it holds the new value at once.
+        private void ToggleStatistics()
+        {
+            GameSettings.SendStatistics = !GameSettings.SendStatistics;
+            RefreshStatistics();
+        }
+
+        private void RefreshStatistics()
+        {
+            if (statisticsLabel != null)
+                statisticsLabel.text = GameSettings.SendStatistics ? "Send Statistics: On" : "Send Statistics: Off";
         }
 
         // One reset per opening: the button locks and says it is done, so a second hold has nothing to do.

@@ -18,7 +18,8 @@ namespace LittlePeeps
     // wrath does); its Pier marker component waits for whatever the pier becomes next.
     //
     // Initialization (all in Awake — order-independent, see note on Awake below):
-    //   1. Application.runInBackground, the saved settings (volume), test mode (presets + its own profile)
+    //   1. Application.runInBackground, the saved settings (volume), the statistics (Unity Services start in
+    //      the background), test mode (presets + its own profile)
     //   2. Load MetaContext from disk (RunContext is owned by RunManager)
     //   3. Wire run-independent systems (prestigeSystem)
     //   4. RunManager.StartNewRun → wire run-dependent systems (tapSystem / ageSystem / UIRoot)
@@ -76,6 +77,7 @@ namespace LittlePeeps
         {
             Application.runInBackground = true;
             GameSettings.ApplySaved();
+            Statistics.Initialize();
 
             //    Test mode first: it swaps in its presets and its own profile before anything reads them, so
             //    the profile loaded below and the first island are already the test ones; they hold for every
@@ -199,7 +201,8 @@ namespace LittlePeeps
             gameplayState = new GameplayContainerState(gameplayFsm, playingState,
                                                        perkSelectionState, ageSystem, ageSequencer, resourceSystem,
                                                        islandSystem, zoneScreen, runManager,
-                                                       offeringSystem, offeringEndState, pauseState);
+                                                       offeringSystem, offeringEndState, pauseState,
+                                                       metaUpgradesState);
 
             mainMenuState = new MainMenuState(appStateMachine, gameplayState, runManager, prestigeSystem, saveSystem,
                                               mainMenuScreen, settingsWindow, confirmDialog, runRestored);

@@ -19,6 +19,10 @@ namespace LittlePeeps
         // below — every Tick here asks for normal play.
         private readonly PauseState pauseState;
 
+        // The meta screen after the run's end (the gods' wrath). Known here only so the run's time stops
+        // there: the run is over, and the time spent on the wisdoms is not its.
+        private readonly MetaUpgradesState metaUpgradesState;
+
         // The offering cycle: its clock runs only while normal play is current — advanced from Tick below —
         // so every screen over the game stops it by construction, with no pause flag to keep in sync.
         private readonly OfferingSystem offerings;
@@ -44,12 +48,13 @@ namespace LittlePeeps
                                       ResourceSystem resourceSystem, IslandSystem islandSystem,
                                       ZoneSelectionUI zoneSelectionUI, RunManager runManager,
                                       OfferingSystem offerings = null, OfferingEndState offeringEndState = null,
-                                      PauseState pauseState = null)
+                                      PauseState pauseState = null, MetaUpgradesState metaUpgradesState = null)
         {
             this.innerFsm = innerFsm;
             this.playingState = playingState;
             this.perkSelectionState = perkSelectionState;
             this.pauseState = pauseState;
+            this.metaUpgradesState = metaUpgradesState;
             this.offerings = offerings;
             this.offeringEndState = offeringEndState;
             this.ageSystem = ageSystem;
@@ -87,6 +92,7 @@ namespace LittlePeeps
         {
             TryOpenStartPerkPick();
             TickPlayTime();
+            TickRunTime();
             TickOffering();
             innerFsm.Tick();
         }
@@ -101,6 +107,21 @@ namespace LittlePeeps
             // Read the run HERE, not in the constructor — see the runManager field.
             var run = runManager != null ? runManager.CurrentRun : null;
             if (run != null) run.playSeconds += Time.deltaTime;
+        }
+
+        // Count the run's whole time, for the statistics: normal play and every screen over it, except the
+        // pause (the player is away) and the meta screen (the run is over). The main menu is not here at all.
+        // Real time, as those screens stop the game's clock — but no more of it a frame than the game's own
+        // clock takes (Time.maximumDeltaTime): a frame that long is a hitch, the window held or the editor
+        // paused, not play.
+        private void TickRunTime()
+        {
+            var current = innerFsm.Current;
+            if (current == pauseState || current == metaUpgradesState) return;
+
+            // Read the run HERE, not in the constructor — see the runManager field.
+            var run = runManager != null ? runManager.CurrentRun : null;
+            if (run != null) run.runSeconds += Mathf.Min(Time.unscaledDeltaTime, Time.maximumDeltaTime);
         }
 
         // Run the cycle's clock, and end the cycle when it runs out — only in normal play, after the owed

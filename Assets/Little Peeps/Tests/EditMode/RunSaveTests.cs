@@ -189,6 +189,7 @@ namespace LittlePeeps.Tests
             offeringCycle = 4,
             offeringElapsed = 37.125,
             playSeconds = 612.3456789,
+            runSeconds = 701.25,
             perkPicksOwed = 1,
             freeAgesLeft = 0,
             tiredGoHome = true,
@@ -213,6 +214,7 @@ namespace LittlePeeps.Tests
             Assert.That(run.currentAge, Is.EqualTo(3));
             Assert.That(run.offeringElapsed, Is.EqualTo(37.125));
             Assert.That(run.playSeconds, Is.EqualTo(612.3456789).Within(1e-9), "the clocks are doubles");
+            Assert.That(run.runSeconds, Is.EqualTo(701.25), "the run's whole time, for the statistics");
             Assert.That(run.tiredGoHome, Is.True);
             Assert.That(run.chosenZoom, Is.EqualTo(0), "the view the player picked, 0 included");
             Assert.That(run.structures.Select(s => s.id), Is.EqualTo(new[] { "house", "tree" }));

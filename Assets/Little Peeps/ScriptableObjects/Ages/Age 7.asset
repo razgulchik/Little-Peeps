@@ -15,15 +15,11 @@ MonoBehaviour:
   title: Age 7
   resourceCost:
   - resourceType: 0
-    amount: 260
+    amount: 75
   - resourceType: 1
-    amount: 320
+    amount: 85
   - resourceType: 2
-    amount: 130
-  - resourceType: 3
-    amount: 100
-  - resourceType: 4
-    amount: 100
+    amount: 50
   modifiers:
   - id: 0
     unitScope: 0

@@ -78,6 +78,7 @@ namespace LittlePeeps
             EventBus<BuildDeniedEvent>.Subscribe(OnBuildDenied);
             EventBus<AgeStartedEvent>.Subscribe(OnAgeStarted);
             EventBus<RunStartedEvent>.Subscribe(OnRunStarted);
+            EventBus<PerkAppliedEvent>.Subscribe(OnPerkApplied);
             EventBus<StructureCountChangedEvent>.Subscribe(OnStructureCountChanged);
             EventBus<ResourceChangedEvent>.Subscribe(OnResourceChanged);
         }
@@ -89,6 +90,7 @@ namespace LittlePeeps
             EventBus<BuildDeniedEvent>.Unsubscribe(OnBuildDenied);
             EventBus<AgeStartedEvent>.Unsubscribe(OnAgeStarted);
             EventBus<RunStartedEvent>.Unsubscribe(OnRunStarted);
+            EventBus<PerkAppliedEvent>.Unsubscribe(OnPerkApplied);
             EventBus<StructureCountChangedEvent>.Unsubscribe(OnStructureCountChanged);
             EventBus<ResourceChangedEvent>.Unsubscribe(OnResourceChanged);
         }
@@ -110,9 +112,19 @@ namespace LittlePeeps
             }
 
             currentTab = tab;
-            foreach (var card in CardsOf(tab)) card.gameObject.SetActive(true);
+            ShowTabCards(tab);
 
             if (scroller != null) scroller.ResetToStart();
+        }
+
+        private void ShowTabCards(BuildTab tab)
+        {
+            foreach (var card in CardsOf(tab))
+            {
+                var def = card.Def;
+                bool hidden = def.hideCardUntilPerk && def.LockState(currentAge, run) == StructureLock.Perk;
+                card.gameObject.SetActive(!hidden);
+            }
         }
 
         // A tab's cards, spawned the first time it opens. Each is brought up to date at once: the age, the
@@ -170,8 +182,7 @@ namespace LittlePeeps
 
             if (live)
             {
-                RefreshCards();   // whatever moved while the palette slept
-                if (scroller != null) scroller.RefreshBounds();
+                RefreshCards(refreshLayout: true);   // whatever moved while the palette slept
             }
             else
             {
@@ -183,9 +194,13 @@ namespace LittlePeeps
         // (OnResourceChanged) — the game keeps harvesting with the panel up, so a card can become affordable
         // while the player looks at it. Beyond those, only the age, the run and a perk's unlock change a
         // card — and the perk pick is its own screen, never taken with this panel live.
-        private void RefreshCards()
+        private void RefreshCards(bool refreshLayout = false)
         {
             foreach (var card in cards) Refresh(card);
+            if (!refreshLayout || currentTab == null) return;
+
+            ShowTabCards(currentTab);
+            if (scroller != null) scroller.RefreshBounds();
         }
 
         private void Refresh(BuildCardUI card)
@@ -231,7 +246,12 @@ namespace LittlePeeps
         {
             run = e.Run;
             currentAge = e.Run != null ? e.Run.currentAge : RunContext.FirstAge;
-            RefreshCards();
+            RefreshCards(refreshLayout: true);
+        }
+
+        private void OnPerkApplied(PerkAppliedEvent e)
+        {
+            if (live && e.Perk is UnlockStructurePerkDef) RefreshCards(refreshLayout: true);
         }
 
         // PlaceTool publishes it for the structure in hand.

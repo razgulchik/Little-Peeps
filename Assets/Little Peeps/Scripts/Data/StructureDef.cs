@@ -52,6 +52,9 @@ namespace LittlePeeps
                  "Required Age still applies on top once the perk is taken.")]
         public bool lockedUntilPerk;
 
+        [Tooltip("Hide this card from its build tab while Locked Until Perk is in effect.")]
+        public bool hideCardUntilPerk;
+
         // The one rule the build palette locks a card by. The perk gate is checked FIRST: a perk-locked
         // building stays shut when its age comes, so "Open on the Age N" would be a promise the game does
         // not keep. A null run (no run started yet) has opened nothing. The limit comes last: it is the

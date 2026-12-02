@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace LittlePeeps
 {
-    // The build panel's tab column: a button per non-empty BuildPaletteDef tab, one of them open. It owns
+    // The build panel's tab column: a button per visible BuildPaletteDef tab, one of them open. It owns
     // WHICH tab is open and announces every change (BuildTabChangedEvent) — the palette shows that tab's
     // cards, and nothing here knows the palette exists. Digit N (BuildTabRequestedEvent) opens the N-th
     // button, in normal play only; bringing a hidden panel back for it is the build toggle's business.
@@ -17,7 +17,7 @@ namespace LittlePeeps
         [Tooltip("Parent of the spawned tab buttons, the one with the Layout Group. Empty = this object.")]
         [SerializeField] private Transform container;
 
-        private readonly List<BuildTab> tabs = new();         // the non-empty ones: palette order = digit order
+        private readonly List<BuildTab> tabs = new();         // visible tabs in palette order = digit order
         private readonly List<BuildTabUI> buttons = new();    // same index; null while no tab prefab is wired
         private int current = -1;
 
@@ -49,7 +49,7 @@ namespace LittlePeeps
             Transform parent = container != null ? container : transform;
             foreach (var tab in palette.tabs)
             {
-                if (tab == null || !HasStructures(tab)) continue;   // an empty tab gets no button and no digit
+                if (tab == null || (!palette.showEmptyTabs && !HasStructures(tab))) continue;
 
                 BuildTabUI button = null;
                 if (tabPrefab != null)

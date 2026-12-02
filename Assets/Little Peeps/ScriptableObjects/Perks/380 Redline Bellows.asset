@@ -20,7 +20,7 @@ MonoBehaviour:
   grade: 0
   rarity: 1
   weight: 1
-  minAge: 3
+  minAge: 5
   maxAge: 0
   requires: {fileID: 0}
   requiresUpgrade: {fileID: 0}

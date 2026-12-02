@@ -19,9 +19,9 @@ namespace LittlePeeps
 
             if (amount < 1000f)
             {
-                // A whole number reads better bare: "+1", not "+1.0". Yields stay whole until a
-                // percentage modifier lands on them, so most of the game this is the branch taken.
-                if (Mathf.Approximately(amount, Mathf.Round(amount))) label.SetText("+{0:0}", amount);
+                // Preserve hundredths on small harvests such as 0.15 Wood. TMP drops trailing zeros with {0}.
+                if (amount > 0f && amount < 1f) label.SetText("+{0}", Mathf.Round(amount * 100f) / 100f);
+                else if (Mathf.Approximately(amount, Mathf.Round(amount))) label.SetText("+{0:0}", amount);
                 else label.SetText("+{0:1}", amount);
                 return;
             }

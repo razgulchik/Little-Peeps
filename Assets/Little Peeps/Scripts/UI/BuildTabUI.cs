@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace LittlePeeps
 {
-    // One build-panel tab button, spawned by BuildTabBar per non-empty BuildPaletteDef tab. Shows
+    // One build-panel tab button, spawned by BuildTabBar for each visible tab. Shows
     // whatever the prefab has slots for — a label, an icon, or both — and reports clicks to the tab bar,
     // which owns the selection.
     //

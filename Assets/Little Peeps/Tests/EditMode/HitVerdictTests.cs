@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -548,21 +549,30 @@ namespace LittlePeeps.Tests
 
         // --- walk-through ---------------------------------------------------------------------------
 
-        [Test]
-        public void Wheat_Farmer_IsUsefulAndFinal_AsAPass()
+        [TestCase("BaseWheat", "Bush", UnitType.Unassigned, 0.5f)]
+        [TestCase("BaseWheat", "Bush", UnitType.Farmer, 1.5f)]
+        [TestCase("Bamboo", "Birch", UnitType.Unassigned, 0.5f)]
+        [TestCase("Bamboo", "Birch", UnitType.Lumberjack, 1.5f)]
+        public void RipeCrop_PaysItsShareOfAnUnassignedWildHarvestInOnePass(
+            string crop, string wild, UnitType worker, float share)
         {
-            var report = Hit(MakeWheat(), Worker(UnitType.Farmer));
+            var reference = NodeDef(wild);
+            Assert.That(reference.TryGetYield(UnitType.Unassigned, out float wildYield), Is.True);
+            var report = Hit(MakeCrop(crop), Worker(worker));
 
             Assert.That(report.Verdict, Is.EqualTo(HitVerdict.Useful));
             Assert.That(report.Final, Is.True);
             Assert.That(report.Contact, Is.EqualTo(HitContact.Pass));
+            Assert.That(resources.GetResource(reference.resource), Is.EqualTo(share * wildYield));
         }
 
         [Test]
-        public void Wheat_TiredFarmer_Blocked() => Expect(HitVerdict.Blocked, MakeWheat(), Tired(UnitType.Farmer));
+        public void Wheat_TiredFarmer_Blocked() => Expect(HitVerdict.Blocked, MakeCrop("BaseWheat"), Tired(UnitType.Farmer));
 
-        [Test]
-        public void Wheat_OtherProfession_Useless() => Expect(HitVerdict.Useless, MakeWheat(), Worker(UnitType.Lumberjack));
+        [TestCase("BaseWheat", UnitType.Lumberjack)]
+        [TestCase("Bamboo", UnitType.Farmer)]
+        public void Crop_OtherProfession_Useless(string crop, UnitType worker) =>
+            Expect(HitVerdict.Useless, MakeCrop(crop), Worker(worker));
 
         [Test]
         public void Paddy_Ripe_FarmerIsUsefulAndFinal()
@@ -794,8 +804,14 @@ namespace LittlePeeps.Tests
         private CollisionTarget MakeTree(int hits)
             => Build(Source(Def("Tree", Depletion.Regrow, hits, UnitType.Unassigned, UnitType.Lumberjack)));
 
-        private CollisionTarget MakeWheat()
-            => Build(Source(Def("Wheat", Depletion.Regrow, 1, UnitType.Farmer), trigger: true));
+        private static ResourceSourceDef NodeDef(string name)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Little Peeps/Prefabs/Nodes/{name}.prefab");
+            Assert.That(prefab, Is.Not.Null, name);
+            return prefab.GetComponent<ResourceSource>().Def;
+        }
+
+        private CollisionTarget MakeCrop(string name) => Build(Source(NodeDef(name), trigger: true));
 
         private CollisionTarget MakeForge(out ForgeHeat heat)
         {

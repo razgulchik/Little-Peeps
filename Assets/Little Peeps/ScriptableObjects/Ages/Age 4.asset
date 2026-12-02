@@ -14,16 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: Age 4
   resourceCost:
-  - resourceType: 0
-    amount: 80
   - resourceType: 1
-    amount: 100
+    amount: 55
   - resourceType: 2
-    amount: 40
-  - resourceType: 3
-    amount: 20
+    amount: 22
   - resourceType: 4
-    amount: 20
+    amount: 8
   modifiers:
   - id: 0
     unitScope: 0

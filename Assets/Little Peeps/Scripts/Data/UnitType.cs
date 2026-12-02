@@ -17,7 +17,7 @@ namespace LittlePeeps
     {
         // No profession, and the DEFAULT on purpose: a unit with no def, an untouched unitScope in a
         // modifier, a zeroed field — all read as "nobody in particular" rather than as a farmer.
-        // Harvests nothing (no ResourceSourceDef lists it as a worker); the ONLY state a rack equips.
+        // Sources can list an Unassigned yield. Only an Unassigned worker can take a tool from a rack.
         Unassigned = 0,
         // Worker professions (harvest sources; a tool rack hands each one out)
         Farmer = 1,

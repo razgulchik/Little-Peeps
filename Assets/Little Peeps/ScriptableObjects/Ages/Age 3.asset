@@ -15,11 +15,11 @@ MonoBehaviour:
   title: Age 3
   resourceCost:
   - resourceType: 0
-    amount: 45
+    amount: 24
   - resourceType: 1
-    amount: 65
+    amount: 36
   - resourceType: 2
-    amount: 20
+    amount: 6
   modifiers:
   - id: 0
     unitScope: 0

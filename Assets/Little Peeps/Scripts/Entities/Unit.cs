@@ -55,8 +55,8 @@ namespace LittlePeeps
         // The profession the unit is working as this outing, look included (ProfessionView draws it).
         // Starts as the def's every time the unit comes out of the pool (OnEnable — the pool assigns
         // `def` before activating), a rack changes it through Equip, and Unequip puts it back when
-        // the outing ends. A villager def is born Unassigned and so harvests nothing until it has
-        // crossed a rack; a def born with a profession (the old Farmer) never takes a tool.
+        // the outing ends. A villager starts Unassigned and uses each source's yield for that type
+        // until a rack gives it a profession.
         public ProfessionDef Profession { get; private set; }
         private ProfessionDef BornProfession => def != null ? def.profession : null;
 

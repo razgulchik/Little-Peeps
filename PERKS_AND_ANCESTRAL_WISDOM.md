@@ -22,7 +22,6 @@ All 47 perks use the Common offering pool with a roll weight of 1. Rarity sets t
 | Bramble Rails | I+ | — | 1 | Common | A working Peep collects 0.25 Food each time it hits a fence. |
 | Coppicing | I+ | — | 2 | Common | Birches take 25% less time to regrow at rank I and 40% less at rank II. |
 | Good rest | I+ | — | 1 | Epic | Peeps have +100% stamina per outing, so they can work twice as long before tiring. |
-| Green thumbs | I+ | — | 1 | Common | Farmers gain +50% Food yield from every Food source they can harvest. |
 | Handful | I+ | Peep Magnetism (Wisdom) | 3 | Common | Carry one extra Peep per rank. At rank III, Peep Magnetism can carry six Peeps at once. |
 | Hunting grounds | I+ | — | 1 | Pure | Boar dens and fox dens each support twice their usual number of animals. |
 | Kitchen Gardens | I+ | — | 1 | Common | Every House gives the whole island +8% Food yield. |
@@ -37,28 +36,29 @@ All 47 perks use the Common offering pool with a roll weight of 1. Rarity sets t
 | Unlock Rice Paddy | I+ | — | 1 | Uncommon | Unlocks the Rice Paddy in the build palette for the rest of the island. |
 | Welcome Wagon | I–IV | — | 1 | Common | Each future island expansion delivers 8 Wood and 6 Food. |
 | Ballast Stones | II–VI | — | 1 | Common | Each future island expansion delivers 12 Stone. |
-| Better Bows | II+ | — | 1 | Common | Hunters can target animals 50% farther away. |
 | Fault Lines | II+ | — | 1 | Common | Rocks yield 60% more Stone and take 15% longer to regrow. |
-| Free Samples | II+ | Shopping spree | 1 | Common | Each paying Market hit also gives 1 Food. |
-| Fur Trade | II+ | — | 1 | Common | Hunters earn twice the base Coins from foxes and 20% less Food from boars. |
-| Geese x3 | II+ | — | 1 | Pure | Each Goose Coop can support three times its usual number of geese. |
+| Green thumbs | II+ | — | 1 | Common | Farmers gain +50% Food yield from every Food source they can harvest. |
 | Mushroom Rings | II+ | — | 1 | Common | Every mushroom patch gives the whole island +12% Food yield. |
-| Nest Eggs | II+ | — | 1 | Common | Every Goose Coop gives the whole island +8% Coin yield. |
-| Packed Lunch | II+ | — | 1 | Common | Each working hit on a Sawmill pays 1 extra Food. |
 | Pocket Geodes | II+ | — | 2 | Common | Working hits on rocks also pay 0.5 Coins per rank, up to 1 Coin per hit at rank II. |
 | Rice Paper | II+ | Unlock Rice Paddy | 1 | Common | Harvesting a ripe Rice Paddy also gives 2 Wood. |
 | Rice Terraces | II+ | Unlock Rice Paddy | 1 | Common | Every Rice Paddy gives the whole island +10% Food yield. |
-| Shopping spree | II+ | — | 1 | Uncommon | Each Peep gets two extra paying hits per Market visit. |
-| Charcoal Burners | III+ | — | 1 | Common | Every Sawmill gives the whole island +15% Metal yield. |
-| Forging heat | III+ | — | 1 | Common | The hotter the forge, the more Metal it yields per paying hit, up to +50% at full heat. |
-| Quench Trough | III+ | — | 2 | Common | The forge takes 25% less time to cool at rank I and 40% less at rank II. |
-| Redline Bellows | III+ | — | 1 | Common | The forge earns up to +100% yield as it heats up. Each paying hit adds 35% more heat. |
-| Tempered Picks | III+ | — | 1 | Common | Every Smithy gives the whole island +12% Stone yield. |
+| Better Bows | III+ | — | 1 | Common | Hunters can target animals 50% farther away. |
+| Free Samples | III+ | Shopping spree | 1 | Common | Each paying Market hit also gives 1 Food. |
+| Fur Trade | III+ | — | 1 | Common | Hunters earn twice the base Coins from foxes and 20% less Food from boars. |
+| Geese x3 | III+ | — | 1 | Pure | Each Goose Coop can support three times its usual number of geese. |
+| Nest Eggs | III+ | — | 1 | Common | Every Goose Coop gives the whole island +8% Coin yield. |
+| Shopping spree | III+ | — | 1 | Uncommon | Each Peep gets two extra paying hits per Market visit. |
+| Charcoal Burners | IV+ | — | 1 | Common | Every Sawmill gives the whole island +15% Metal yield. |
 | Miller's Toll | IV+ | — | 1 | Common | Collecting a stocked Mill also pays 1 Coin, regardless of sack count. |
 | Milling | IV+ | — | 1 | Common | Each Mill gives the whole island +5% Food yield. |
+| Packed Lunch | IV+ | — | 1 | Common | Each working hit on a Sawmill pays 1 extra Food. |
 | Alpaca Parade | V+ | — | 1 | Common | Every Stable supports one extra alpaca. Farmers move 20% faster. |
 | Fluffy gold | V+ | — | 1 | Uncommon | Harvesting alpacas yields 50% more Coins. |
+| Forging heat | V+ | — | 1 | Common | The hotter the forge, the more Metal it yields per paying hit, up to +50% at full heat. |
+| Quench Trough | V+ | — | 2 | Common | The forge takes 25% less time to cool at rank I and 40% less at rank II. |
+| Redline Bellows | V+ | — | 1 | Common | The forge earns up to +100% yield as it heats up. Each paying hit adds 35% more heat. |
 | Shear Profits | V+ | Fluffy gold | 1 | Common | The village gets back 25% of the Coins it gives in an offering. |
+| Tempered Picks | V+ | — | 1 | Common | Every Smithy gives the whole island +12% Stone yield. |
 | Last Call | VI+ | — | 1 | Common | Tavern visits earn +100% Coins. Market hits earn 20% fewer Coins. |
 | Pub Grub | VI+ | — | 1 | Common | Every Tavern gives the whole island +12% Food yield. |
 | The Long Haul | VII+ | — | 1 | Common | All harvests gain +50% yield. All Peeps move 20% slower. |

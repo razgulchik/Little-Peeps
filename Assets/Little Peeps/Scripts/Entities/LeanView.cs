@@ -49,8 +49,8 @@ namespace LittlePeeps
                  "at an empty rack. 1 = full.")]
         [SerializeField, Range(0f, 1f)] private float blockedLean = 0.6f;
 
-        [Tooltip("How much of the bend a Useless crossing shows — anyone but a farmer in the wheat, a worker who " +
-                 "already has a tool at a rack. 1 = full.")]
+        [Tooltip("How much of the bend a Useless crossing shows, such as a miner in the wheat or a worker " +
+                 "who already has a tool at a rack. 1 = full.")]
         [SerializeField, Range(0f, 1f)] private float uselessLean = 0.6f;
 
         // A crowd piles the bend up to this many full-strength bends, never further.

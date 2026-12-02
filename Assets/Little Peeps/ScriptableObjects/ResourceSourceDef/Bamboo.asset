@@ -17,7 +17,7 @@ MonoBehaviour:
   workerYields:
   - worker: 2
     amount: 2
-  pickupFx: {fileID: 4371847270752138857, guid: a285e262118a29846bc987227ea4bb18, type: 3}
+  pickupFx: {fileID: 8221278616443132439, guid: a285e262118a29846bc987227ea4bb18, type: 3}
   pickupFxCount: 1
   hitSound: {fileID: 11400000, guid: 19c46a6665f54320ad02702c9fe6dd0b, type: 2}
   depleteSound: {fileID: 0}

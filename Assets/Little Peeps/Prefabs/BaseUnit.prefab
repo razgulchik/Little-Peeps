@@ -145,6 +145,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   def: {fileID: 11400000, guid: 191d0f1bb6059f94f9bf1f17f478ffa5, type: 2}
   visualRoot: {fileID: 7067121927610531834}
+  minBounceAngle: 10
+  bounceJitterDegrees: 3
+  autopilotWhenTired: 0
+  autopilotRadius: 12
+  autopilotMaxTurnDegrees: 90
+  stuckRadius: 1
+  stuckWindow: 5
 --- !u!114 &6950537806851360621
 MonoBehaviour:
   m_ObjectHideFlags: 0

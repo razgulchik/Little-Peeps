@@ -15,15 +15,13 @@ MonoBehaviour:
   title: Age 9
   resourceCost:
   - resourceType: 0
-    amount: 500
-  - resourceType: 1
-    amount: 620
+    amount: 95
   - resourceType: 2
-    amount: 260
+    amount: 75
   - resourceType: 3
-    amount: 220
+    amount: 42
   - resourceType: 4
-    amount: 240
+    amount: 50
   modifiers:
   - id: 0
     unitScope: 0

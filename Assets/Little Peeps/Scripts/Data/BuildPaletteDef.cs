@@ -15,13 +15,13 @@ namespace LittlePeeps
         public List<StructureDef> structures = new();
     }
 
-    // The set of structures the player can build, grouped into the build panel's tabs. All entries are
-    // available for now; MetaContext unlock-gating comes later. Tab order here = tab order in the panel,
-    // and digit N opens the N-th tab shown (an empty tab gets no button and no number); structure order
-    // inside a tab = card order.
+    // Tab order sets the order of the buttons and their number keys. Structure order sets card order.
     [CreateAssetMenu(menuName = "LittlePeeps/BuildPalette")]
     public class BuildPaletteDef : ScriptableObject
     {
         public List<BuildTab> tabs = new();
+
+        [Tooltip("Keep a button and number key for each tier even when it has no buildings.")]
+        public bool showEmptyTabs;
     }
 }

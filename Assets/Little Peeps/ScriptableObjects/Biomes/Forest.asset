@@ -15,10 +15,10 @@ MonoBehaviour:
   profile:
     id: forest
     terrain: 1
-    openPercent: 70
+    openPercent: 35
     mountainPercent: 0
     riverPercent: 5
-    objectPercent: 25
+    objectPercent: 60
     riverChance: 0.4
     mountain: {fileID: 11400000, guid: 2cdbe31ff286476458be07a23231e5e0, type: 2}
     river: {fileID: 11400000, guid: 738ed94ecc0c767449790d8c7cfd71f0, type: 2}

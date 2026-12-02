@@ -24,9 +24,9 @@ MonoBehaviour:
   cost:
   - resourceType: 2
     amount: 25
-  requiredAge: 2
+  requiredAge: 3
   lockedUntilPerk: 0
-  allowedTerrain: 0000000002000000
+  allowedTerrain: 000000000100000002000000
   sellRefundPercent: 0.5
   canSell: 1
   passable: 0

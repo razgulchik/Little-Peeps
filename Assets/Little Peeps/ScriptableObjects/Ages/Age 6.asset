@@ -15,15 +15,15 @@ MonoBehaviour:
   title: Age 6
   resourceCost:
   - resourceType: 0
-    amount: 180
+    amount: 50
   - resourceType: 1
-    amount: 220
-  - resourceType: 2
-    amount: 90
-  - resourceType: 3
-    amount: 65
-  - resourceType: 4
     amount: 60
+  - resourceType: 2
+    amount: 32
+  - resourceType: 3
+    amount: 16
+  - resourceType: 4
+    amount: 20
   modifiers:
   - id: 0
     unitScope: 0

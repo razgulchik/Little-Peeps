@@ -15,8 +15,10 @@ MonoBehaviour:
   id: wheat
   resource: 0
   workerYields:
+  - worker: 0
+    amount: 0.5
   - worker: 1
-    amount: 2
+    amount: 1.5
   pickupFx: {fileID: 4737561740087932183, guid: 17dd9b64cda166c4fba8ff8ea6076dbf, type: 3}
   pickupFxCount: 1
   hitSound: {fileID: 11400000, guid: 19c46a6665f54320ad02702c9fe6dd0b, type: 2}

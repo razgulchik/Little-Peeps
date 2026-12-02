@@ -8,8 +8,7 @@ namespace LittlePeeps
     // tap or a house several times more (×5, ×4 as the scene and the house tune them), easing back down as
     // the boost does. Every perk that makes units faster — walking (UnitSpeed) or tapped (TapBoostMultiplier)
     // — makes them hit harder here too: deliberately, the quarry rewards speed in every form, so it grows
-    // with the run. No floor, no cap, no rounding: resources are fractional, and the pickup number shows one
-    // decimal.
+    // with the run. The wallet credits the full fractional amount.
     //
     // The speed is read off the unit's body as the hit is dispatched. Physics has bounced it by then, and a
     // bounce off a STATIC body (the units' Bounciness 1, no friction) keeps the speed and only turns it, so

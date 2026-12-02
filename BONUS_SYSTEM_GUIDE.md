@@ -117,14 +117,16 @@
 
 | Источник (Source) | Ресурс | Кто → за удар |
 |---|---|---|
-| Wheat | Food | Farmer 2 |
+| Wheat | Food | Unassigned 0.5, Farmer 1.5 |
 | Bush, Mushrooms | Food | Unassigned 1, Farmer 3, Lumberjack 2 |
 | Boar | Food | Unassigned 1, Hunter 5 |
 | Goose | Food | Unassigned 1, Farmer 1, Hunter 2 |
 | Mill | Food | все по 1 за **мешок** |
 | RicePaddy | Food | все по 10 за урожай |
-| Tree, Birch | Wood | Unassigned 1, Lumberjack 2 |
-| Bamboo, Sawmill | Wood | Lumberjack 2 |
+| Tree (лес) | Wood | Unassigned 0.15, Lumberjack 0.3 |
+| Birch | Wood | Unassigned 1, Lumberjack 2 |
+| Bamboo | Wood | Unassigned 0.5, Lumberjack 1.5 |
+| Sawmill | Wood | Lumberjack 2 |
 | Rock | Stone | Unassigned 1, Miner 5 |
 | Smithy | Metal | Unassigned 1, Blacksmith 5 |
 | Market | Coins | все по 1 |
@@ -140,7 +142,7 @@
 
 ### Unassigned — не «все»
 
-`Unassigned` — это пип без профессии, он добывает свою единицу. «Любая профессия» — это **Any** в поле Unit. И Any усиливает только тех, кому источник вообще платит.
+`Unassigned` — это пип без профессии. Его добычу задаёт строка Unassigned в Worker Yields у источника. «Любая профессия» — это **Any** в поле Unit. И Any усиливает только тех, кому источник вообще платит.
 
 ### «Всех ресурсов» одной бумажкой нет
 

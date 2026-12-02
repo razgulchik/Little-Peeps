@@ -26,6 +26,7 @@ MonoBehaviour:
     amount: 20
   requiredAge: 0
   lockedUntilPerk: 1
+  hideCardUntilPerk: 1
   allowedTerrain: 00000000
   sellRefundPercent: 0.5
   canSell: 1

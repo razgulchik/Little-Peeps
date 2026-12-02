@@ -24,7 +24,7 @@ MonoBehaviour:
   cost:
   - resourceType: 1
     amount: 3
-  requiredAge: 1
+  requiredAge: 2
   allowedTerrain: 
   sellRefundPercent: 0.5
   canSell: 1

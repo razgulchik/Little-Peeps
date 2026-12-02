@@ -15,8 +15,10 @@ MonoBehaviour:
   id: bamboo
   resource: 1
   workerYields:
+  - worker: 0
+    amount: 0.5
   - worker: 2
-    amount: 2
+    amount: 1.5
   pickupFx: {fileID: 4371847270752138857, guid: a285e262118a29846bc987227ea4bb18, type: 3}
   pickupFxCount: 1
   hitSound: {fileID: 11400000, guid: 19c46a6665f54320ad02702c9fe6dd0b, type: 2}

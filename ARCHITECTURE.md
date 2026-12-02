@@ -793,63 +793,53 @@ offering earns a perk (power). The offering cycle is what frames a run: every cy
 of PLAY time — the gods want a quota of resources, and the run lasts exactly as long as the player keeps
 paying.
 
-**Data.** `OfferingScheduleDef` (LittlePeeps/Offering Schedule): `segmentSeconds` (one segment — a
-"year" of the time strip — in seconds of play, the same for the whole run), `cycles` (one
-`OfferingQuota` per cycle, cycle 1 first: its length in `segments` and its quota — "first only wood,
-then wood and food, then metal" is authored, not a formula), `growthPastEnd` (the run is endless: past
-the list the LAST set repeats, ×growth once per extra cycle, rounded UP to whole units, and as long as
-the last entry — only the quota grows), `specialEvery` (every N-th cycle is special, 0 = none). The
-rules are pure statics (`QuotaFor`, `SegmentsFor` — never less than one segment, `SecondsFor`,
-`StartSegmentFor` — the years gone when a cycle starts, `IsSpecialCycle`), pinned offline. A quota does NOT
-look at the ages: a resource the player cannot produce yet is demanded all the same — the gods set the
-pace and buying ages is how to keep up — so an entry must not ask for a resource before a normal player
-reaches the age that opens it. Numbers belong to the designer.
+**Offering schedule.** `OfferingScheduleDef` stores the length of a segment in seconds, a list of
+cycles and their resource quotas, the growth factor past the end, and the frequency of special cycles.
+`QuotaFor` sums duplicate resource rows before rounding and payment. `SegmentsFor`, `SecondsFor` and
+`StartSegmentFor` determine each cycle's duration and position on the time strip.
 
-**Balance baseline (2026-11-03).** Offerings are the recurring resource sink; ages compete with them
-for investment and give more land, building unlocks and a fixed production bonus. The first offering
-is deliberately gentle. The first stone demand is the expansion checkpoint: reach Age II and use its
-rocks before cycle 3 ends. Coins arrive on cycle 5, metal on cycle 6. Once introduced, every resource
-stays in the quota, including the endless tail, so a successful economy must keep growing.
+**Balance baseline.** A run starts in Age I and can buy 19 expansions through Age XX. Each row below
+gives the price to enter that age. The two timed offerings in its last column use the same resources.
+The first offering totals 7 units. The second adds 8 units, then each increase is 50% larger than
+the previous increase. Round the total to the nearest whole unit, with halves rounded up. Keep the
+unrounded values for the next calculation. From cycle 2, split the total in proportion to the corresponding age's prices.
+Assign whole units first and give any remaining units to the largest fractional shares. The schedule
+stores the resulting amounts. Advancing an age preserves the current quota and elapsed play time.
 
-| Cycle | Length | Deadline from run start | Food | Wood | Stone | Metal | Coins |
-|---|---|---|---:|---:|---:|---:|---:|
-| 1 | 90 s | 1:30 | — | 8 | — | — | — |
-| 2 | 120 s | 3:30 | 8 | 18 | — | — | — |
-| 3 | 150 s | 6:00 | 15 | 30 | 8 | — | — |
-| 4 | 120 s | 8:00 | 24 | 45 | 15 | — | — |
-| 5 | 120 s | 10:00 | 36 | 60 | 25 | — | 10 |
-| 6 | 120 s | 12:00 | 50 | 80 | 40 | 15 | 20 |
-| 7 | 120 s | 14:00 | 70 | 110 | 55 | 25 | 35 |
-| 8 | 120 s | 16:00 | 95 | 145 | 75 | 40 | 55 |
-| 9 | 120 s | 18:00 | 125 | 190 | 100 | 60 | 80 |
-| 10 | 120 s | 20:00 | 160 | 240 | 130 | 85 | 110 |
+| Entering age | Food | Wood | Stone | Coins | Metal | Offering cycles |
+|---|---:|---:|---:|---:|---:|---|
+| II | 10 | 16 | — | — | — | 1–2 |
+| III | 24 | 36 | 6 | — | — | 3–4 |
+| IV | — | 55 | 22 | 8 | — | 5–6 |
+| V | — | — | 40 | 24 | 12 | 7–8 |
+| VI | 50 | 60 | 32 | 20 | 16 | 9–10 |
+| VII | 75 | 85 | 50 | — | — | 11–12 |
+| VIII | — | 100 | 65 | 35 | 30 | 13–14 |
+| IX | 95 | — | 75 | 50 | 42 | 15–16 |
+| X | 100 | 120 | 65 | 55 | 40 | 17–18 |
+| XI | 165 | 175 | 85 | — | — | 19–20 |
+| XII | — | 195 | 110 | 85 | 55 | 21–22 |
+| XIII | 180 | — | 130 | 100 | 75 | 23–24 |
+| XIV | 220 | 250 | — | 100 | — | 25–26 |
+| XV | 185 | 215 | 125 | 85 | 75 | 27–28 |
+| XVI | — | 300 | 180 | 135 | 115 | 29–30 |
+| XVII | 300 | — | 220 | 155 | 145 | 31–32 |
+| XVIII | 370 | 400 | 170 | — | — | 33–34 |
+| XIX | — | 420 | 275 | 195 | 175 | 35–36 |
+| XX | 360 | 400 | 240 | 180 | 160 | 37–38 |
 
-After cycle 10 the full quota grows by ×1.30 per cycle, rounded up; the period stays at 120 seconds.
-Special cycles are off in this schedule (`specialEvery` 0), so every offering rolls the common pool.
-Duplicate resource rows are summed before growth/rounding and affordability checks, so two Food rows cannot undercharge a payment.
+The first two offerings cost 3 Food and 4 Wood at 1:30, then 6 Food and 9 Wood at 3:30.
+The first Stone payment is 2 Stone at 6:00, the first Coin payment is 7 Coins at 10:00, and
+the first Metal payment is 27 Metal at 14:00. The total reaches 606 units on cycle 10, 35,460 on
+cycle 20 and 52,419,937 on cycle 38. Segments last 10 seconds. The first three cycles last 90, 120 and
+150 seconds. Each subsequent cycle lasts 120 seconds. After cycle 38 each of the five resource
+amounts grows by 30% per cycle, rounded up for payment. Every cycle offers common perks (`specialEvery` is 0).
 
-| Enter age | Food | Wood | Stone | Metal | Coins | Added production |
-|---|---:|---:|---:|---:|---:|---:|
-| II | 20 | 30 | — | — | — | +10% |
-| III | 45 | 65 | 20 | — | — | +10% |
-| IV | 80 | 100 | 40 | 20 | 20 | +10% |
-| V | 120 | 150 | 60 | 40 | 35 | +10% |
-| VI | 180 | 220 | 90 | 65 | 60 | +10% |
-| VII | 260 | 320 | 130 | 100 | 100 | +10% |
-| VIII | 360 | 450 | 185 | 150 | 160 | +10% |
-| IX | 500 | 620 | 260 | 220 | 240 | +20% |
+Each purchased age adds 10% to production, except Ages IX and XX, which each add 20%.
+Together they grant +210% by Age XX. Age cards generate their bonus text from the same modifiers.
 
-Age production bonuses add together (+90% by Age IX); Age V now grants production rather than speed.
-Age cards use generated bonus text so future tuning cannot leave their labels behind.
-
-The normal start has 10 Wood: exactly one Wheat field, one Farmer rack and one Lumberjack rack.
-Wheat costs 4 Wood (+1 per standing field), no Food, and regrows in 20 seconds instead of 30.
-One continuously harvested field therefore supplies at most 6 Food/minute before bonuses, rather
-than 4; actual output is lower because workers must visit. The starting house is still placed free.
-
-**Each buildable item has a single-resource price.** Food funds population, advanced specialists,
-animal/service businesses and Bamboo; Wood funds the initial tools, Wheat, fences and bridges; Stone
-funds production buildings. Ages and offerings retain their multi-resource costs.
+**Building prices.** Each building costs a single resource. The number of standing copies determines
+the price of the next copy.
 
 | Buildable item | Base price | Existing growth per standing copy |
 |---|---|---|
@@ -866,38 +856,39 @@ funds production buildings. Ages and offerings retain their multi-resource costs
 | Lumberjack rack | 3 Wood | +1 Wood |
 | Fence | 1 Wood | +5% of base, rounded |
 | Bridge | 5 Wood | +1 Wood |
+| Quarry | 20 Wood | doubles |
+| Bloomery | 20 Wood | +3 Wood |
 | Market | 25 Stone | +5 Stone |
 | Smithy | 30 Stone | +5 Stone |
 | Mill | 20 Stone | +3 Stone |
 | Sawmill | 20 Stone | +3 Stone |
+| Iron Sand Sluice | 20 Stone | +3 Stone |
 | Rice Paddy | 20 Stone | +4 Stone |
 
-The free starting house counts toward price growth, so the first additional house costs 9 Food.
-The initial tools and Wheat can all be bought from the starting Wood, providing a Food source before
-population growth needs Food. Miner racks cost Food, so buying the tools to mine never requires Stone.
-Stone is available after any expansion: Meadow/Forest guarantee 1–2 rocks, Desert guarantees at least
-3 (its weighted fill can add more). Stone is also required by Age III onward and recurring offerings.
-Rice Paddy remains perk-locked; its construction uses Stone, giving surplus mining another use.
-Bamboo is Wheat's mirror, an exchange between the two staple resources: Wheat costs Wood and gives a Farmer
-2 Food, Bamboo costs Food and gives a Lumberjack 2 Wood, both regrowing in 20 seconds; it grows on Grass only.
-Bamboo and the Bridge are open from Age I, the Goose Coop from Age II.
+The starting House is free and counts toward price growth, so the next House costs 9 Food.
+The starting stock of 10 Wood can fund a Wheat field. Unassigned workers gather 0.5 Food from ripe
+Wheat and 0.5 Wood from ripe Bamboo, half as much as from a berry bush or birch respectively.
+Farmers gather 1.5 Food from Wheat and Lumberjacks gather 1.5 Wood from Bamboo. Both crops regrow
+in 20 seconds before modifiers.
 
-This is a first playtest baseline, not measured player pacing. `BalanceAssetTests` loads the real assets
-and checks the opening purchases, escalating pressure, complete offering payment, and 240 generated
-expansions (20 seeds × 3 biomes × 4 expansions). These guard against dead ends, not poor layouts or
-insufficient worker traffic. In playtests, record stocks/production, age and time at each offering,
-especially whether Age II leaves time to mine before 6:00 and Age III leaves time to forge before 12:00.
-Tune those checkpoints before increasing the endless growth multiplier further.
+| Age | Buildings unlocked |
+|---|---|
+| I | House, Wheat, Bamboo, Fence |
+| II | Farmer’s Rack, Lumberjack’s Rack, Bridge, Quarry |
+| III | Miner’s Rack, Hunter’s Rack, Market, Goose Coop |
+| IV | Mill, Sawmill, Bloomery |
+| V | Smithy, Stable, Iron Sand Sluice |
+| VI | Blacksmith’s Rack, Tavern |
 
-An opening budget with one Wheat field, both starting tool racks, a second house, Age II, a Miner rack
-and the first three offerings needs 86 harvested Wood, 57 Food and 8 Stone after the starting stock.
-Two starting birches have a theoretical specialist ceiling of 32 Wood/minute; two bushes plus that
-field give 18 Food/minute. At an assumed 60% collection efficiency, these budgets take about 4.5 minutes
-of Wood production and 5.3 minutes of Food production, even before build delays. The first Stone
-deadline remains 6:00. Moving the house and Miner rack to Food releases 20 Wood compared with the
-previous baseline, which can fund more fields or other investments. This calculation
-ignores expansion production, perks and initial ripe harvests, but also assumes the producers and
-workers are already operating; it is a budget check, not a prediction of an actual run.
+Rice Paddy appears in Tier I when the player picks its unlock perk. Ages VII–XX grant land and
+production bonuses. Building-specific perks start appearing once their buildings become available.
+
+In Age II, unassigned workers can gather Stone from natural rocks or work a Quarry. The Quarry starts
+at 0.5 Stone per hit for unassigned workers and 2 for Miners, before impact speed and bonuses.
+Age III opens the Market, which costs 25 Stone and pays Coins to visiting workers. It can stand on
+cleared ground in every biome. Hunters can also earn Coins from foxes. In Age IV, an unassigned
+worker can earn Metal at the Bloomery by burning nearby trees or Bamboo. Its third hit pays Metal
+after two fuel hits. This provides Metal before the Smithy and Iron Sand Sluice open in Age V.
 
 **`OfferingSystem`** holds the schedule and does three things: runs the clock (`Advance`, stopping AT
 the end so it still reads "time's up" when the caller acts), pays the WHOLE quota out of the stock or
@@ -1774,7 +1765,7 @@ belongs in a PlayMode assembly (none yet).
 | `MetaUpgradesUI` / `MetaUpgradeSlotUI` / `MetaUpgradeTipUI` | MB (UI) | The Ancestral Wisdom window (`Screens/MetaScreen`, `UIVisibility` row `MetaUpgrades`, stays active): the free points beside a star, a cell per catalogue entry instantiated per `Show` from the slot PREFAB (the icon bright when taken, dim when not; the price in the corner only while there is something to pay — blue when the free points cover it, red when they fall short, `PrestigeSystem.CanTake`), a footer, and the Next Island button. Left click → `PrestigeSystem.TryTake`, right click → `TryReturn`, then every cell is redrawn (one point moving changes what the rest can afford). While the pointer rests on a cell, `MetaUpgradeTipUI` — its own window, not `HintView`, with no delay — shows the name and `GlobalUpgradeDef.ScreenText`. Next Island is one-shot (button locked, callback dropped before the call) and hands back to `MetaUpgradesState` |
 | `ResourcePanel` / `ResourceUnit` | MB (UI) | Top resource bar: one `ResourceUnit` per `ResourceIconSet` entry, bound to its `ReactiveValue`; the icon set's order IS the display order (the set also carries each resource's pickup effect, see `HarvestVfxSystem`). An `IUIElement`: `ResourceSystem` comes from `UIServices`, the row is built in `Start`. `ResourceUnit` is the one icon + amount widget for the wallet and for every price; its optional `ring` — a one-pixel outline round the icon's silhouette, drawn by the "Little Peeps/UI Icon Ring" shader — stays off unless a caller asks (`ShowRing`; only the age price does) |
 | `AgeAdvancePanel` / `AgeCostPanel` | MB (UI) | The age panel — one sliced background that grows by price rows (layout only, the button pinned to its bottom). `AgeAdvancePanel`: the age we are IN — "AGE IV" and the bonus it grants in two lines (the data's "+10% ALL PRODUCTION" split at the first space); an age without one (the Age I has no AgeDef) shows `noBonusText` in a single line midway between the two. The labels are centred by their INK on whole pixels — TMP's own centring lands a line of odd width on half a pixel and a pixel font blurs there; the advance would carry the empty column after the last letter. And the Expand Island button — the one control that BUYS an age, interactable while it is free or affordable (`AgeSystem.CanAdvanceIn`). `AgeCostPanel`: the price of the NEXT age, one `ResourceUnit` per cost entry (the age variant of the bar's prefab — digits a pixel further right, room for the ring), hidden on the last age; while the next age is free it hides too and its sibling `freeLabel` ("FREE") stands in its place; an amount the player can't pay is `unaffordableColor` and rings its icon. The age comes from event payloads, never read back off `AgeSystem`, so subscriber order cannot matter. Both `IUIElement`s: `AgeSystem` (and `ResourceSystem` for the price) from `UIServices`, the first run's age from `RunManager.CurrentRun`. `AgeTimelinePanel` / `AgeTimelineCard` (+ `AgeCard.prefab`) — the earlier ladder of ages — are still in the project but on no object |
-| `BuildPanelToggle` / `BuildTabBar` / `BuildPaletteUI` / `SellButtonUI` | MB (UI) | The build panel: four sibling widgets under `Hud`, each in its own corner and each OWNING one state; they talk through `PlacementController` and the EventBus, never through each other. The sell button, the tabs and the palette each have a `UIVisibility` row ticked `followsBuildPanel`. **Toggle** — shown / hidden (starts shown, kept across screens and runs) → `BuildPanelShownEvent`; a click or B flips it, X or a digit brings a hidden panel back (normal play only); hiding puts down the tool in hand — a tool held by an invisible panel would turn the next tap into a building; optional label swap (`hideLabel` / `showLabel`). Not a mode. **Tab bar** — the open tab: a button per non-empty `BuildPaletteDef` tab (the grouping lives in that asset, not on `StructureDef`), digits 1–9 in normal play, `BuildTabChangedEvent` on every change (the first from its `Start`); the open tab survives other screens and runs. **Palette** — the cards only: a tab's cards are spawned the first time it opens, then a switch only shows / hides them (a card keeps its state, the strip jumps to its start), locked below `requiredAge`; a click ASKS the controller (`Select`, or `PutDown` for the card in hand) and the highlight is read back from `ToolChanged`, hidden cards included; prices, counts and locks follow the age, the run (read in `Initialize` — the first run starts before it can hear `RunStartedEvent`), every build or sale and `ResourceChangedEvent` (the game harvests under it), at most once a frame and only while live; a card that fills its limit leaves the hand. Live in `UIMode.Playing`, asleep over any other screen. **Sell button** — a click or X takes the sell tool or puts it down; its frame comes from `ToolChanged`. The widgets boot live (as if in `Playing`), so the order of their subscriptions against `GameBootstrap.Awake` cannot matter. Palette, sell button and toggle are `IUIElement`s (`PlacementController`, the palette's wallet and `RunManager` from `UIServices`); the tab bar needs no system |
+| `BuildPanelToggle` / `BuildTabBar` / `BuildPaletteUI` / `SellButtonUI` | MB (UI) | The build panel: four sibling widgets under `Hud`, each in its own corner and each OWNING one state; they talk through `PlacementController` and the EventBus, never through each other. The sell button, the tabs and the palette each have a `UIVisibility` row ticked `followsBuildPanel`. **Toggle** — shown / hidden (starts shown, kept across screens and runs) → `BuildPanelShownEvent`; a click or B flips it, X or a digit brings a hidden panel back (normal play only); hiding puts down the tool in hand — a tool held by an invisible panel would turn the next tap into a building; optional label swap (`hideLabel` / `showLabel`). Not a mode. **Tab bar** — the open tab: a button per tier in `BuildPaletteDef` (Tier I covers Age I, Tier II covers Ages II–III, Tier III covers Ages IV–VI, and Tier IV covers Ages VII–XX. `showEmptyTabs` keeps all four selectable), digits 1–9 in normal play, `BuildTabChangedEvent` on every change (the first from its `Start`); the open tab survives other screens and runs. **Palette** — the cards only: a tab's cards are spawned the first time it opens, then a switch only shows / hides them (a card keeps its state, the strip jumps to its start), locked below `requiredAge`; a click ASKS the controller (`Select`, or `PutDown` for the card in hand) and the highlight is read back from `ToolChanged`, hidden cards included; prices, counts and locks follow the age, the run (read in `Initialize` — the first run starts before it can hear `RunStartedEvent`), every build or sale and `ResourceChangedEvent` (the game harvests under it), at most once a frame and only while live; a card that fills its limit leaves the hand. Live in `UIMode.Playing`, asleep over any other screen. **Sell button** — a click or X takes the sell tool or puts it down; its frame comes from `ToolChanged`. The widgets boot live (as if in `Playing`), so the order of their subscriptions against `GameBootstrap.Awake` cannot matter. Palette, sell button and toggle are `IUIElement`s (`PlacementController`, the palette's wallet and `RunManager` from `UIServices`); the tab bar needs no system |
 | `BuildTabUI` / `BuildCardUI` / `BuildCardRow` / `BuildPanelScroller` | MB (UI) | One tab, spawned by the tab bar (fixed root = layout / click slot and the only raycast target, `Visual` child slides right while hovered or open, LitMotion on unscaled time, pixel-snapped); one card, spawned by the palette (fixed root = slot, `AnimatedVisual` child moves, LitMotion; every size and lift from the shared `BuildCardMotionProfile` asset). The card in hand is OPEN — selected and open are one state (`SetSelected`): its slot widens, so the row moves the neighbours apart, and it shows the name, the description and the terrains the building may stand on. The terrains are `terrainChips` — pairs {`TerrainType`, chip object} wired in the card prefab (`CardBody/Info/Terrains`, one chip per terrain), each chip on by `IslandGrid.IsTerrainAllowed`, the placement rule itself (empty `allowedTerrain` = every terrain). **Rework when a second place shows terrain chips** (likely — a zone card, a hint): the chips' colours are typed into their Images inside BuildCard.prefab (a light fill + two dark quarters per terrain), so a second place would copy them and the copies would drift. Then move the row into its own prefab with a component that takes the allowed terrains (`Show(TerrainType[])`), and the colours into ONE asset `TerrainType → light / dark` (or a chip sprite per terrain from the artist) that every place reads. A card the player cannot pay for stays opaque: every Image of its `artwork` turns grey (the profile's `unaffordableMaterial`) and its price red, the in-hand frame keeps its colour; a locked one keeps its colours under the lock overlay. `BuildCardRow` is the row's Horizontal Layout Group that also owns the DRAW order: a raised card only records its priority, and the row reorders its children in `LateUpdate`, so a card never loses its place and nothing reorders while the row is being switched on or off. The hover hint is off on the card prefab (`showHint`), since the open card says it all. `BuildPanelScroller` is the palette's pixel-snapped drag / wheel strip — a drag swallows the click it started with |
 | `ZoneSelectionUI` / `ZoneCardUI` / `ZoneCollageView` | MB (UI) | The zone screen: a card per offer (the biome's name, a window onto its collage, its description); the focused card's `body` is raised by `focusLift` and framed, the root stays where the row put it. `ZoneCollageView` is the window (a RectMask2D over a larger collage): it travels the collage clockwise at `speed` while the pointer is on the card, on unscaled time, in whole pixels, and stops where it is. The screen owns the preview and the camera focus (sticky, from hover; `focusOffsetY` keeps the zone clear of the cards; `ZonePreviewOverlay` and `CameraController` come from `UIServices`, both optional); a plain click publishes `ZoneSelectedEvent` and locks every card; holds no run. Written apart from the perk card on purpose |
 | `ZonePreviewOverlay` | MB | Draws the focused offer on the water: one quad mesh (fill in the biome's `previewColor` + an inset outline), built like `GridOverlay` in world space, so the object stays at the origin. `WorldBounds` / `WorldCentre` for the camera |

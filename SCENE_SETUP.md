@@ -21,7 +21,7 @@
 > `PixelSnapText`) и тень текста на панели эпохи пресетами шрифтов: **2026-10-23**, сверено с `Canvas.prefab`. Отклик
 > на удары (`Systems/BumpVfxSystem`, `CoastBump` на `Ground`, `BumpView` / `LeanView` на префабах, `FX_Bump*` и
 > `FX_Coast_Ripple`): **2026-10-28**, сверено со сценой и префабами. Уровни перков и мета-перков внутри одного
-> ассета, Flat / Percent выбором, цифра уровня в ячейке `PerkSlot`: **2026-10-29**, сверено с кодом и `PerkSlot.prefab`. Своя вода (`WaterSystem`, волны, тень острова, `WaterProjection`): **2026-11-04**, сверено со сценой и префабами. Забег, престиж и мета-перки (очки за время, бесплатные эпохи, тестовый режим): **2026-11-25**, сверено со сценой, ассетами и `Canvas.prefab`; в тот же день — гусятник, мост, бамбук, протяжка забора, горы, камень, рынок, пуф, налог, поля перков и эффекты подбора, окно зон, окно перков, карточка стройки, подъём острова и берег, сверено со сценой, ассетами и префабами. Главное меню, пауза, настройки и сохранения (профиль, забег-закладка, каталог построек): **2026-11-26**, сверено с кодом, сценой, `Canvas.prefab` и `ConfirmDialog.prefab`. Переделка стартового экрана, паузы и настроек (название над островом, окна в рамке подношения, кнопка ≡ в HUD, общий прозрачный `Dim`, затухания в таблице видимости): **2026-12-01**, сверено с кодом и `Canvas.prefab`. Не описана проводка звука (`SoundSystem` / `SoundDef`):
+> ассета, Flat / Percent выбором, цифра уровня в ячейке `PerkSlot`: **2026-10-29**, сверено с кодом и `PerkSlot.prefab`. Своя вода (`WaterSystem`, волны, тень острова, `WaterProjection`): **2026-11-04**, сверено со сценой и префабами. Забег, престиж и мета-перки (очки за время, бесплатные эпохи, тестовый режим): **2026-11-25**, сверено со сценой, ассетами и `Canvas.prefab`; в тот же день — гусятник, мост, бамбук, протяжка забора, горы, камень, рынок, пуф, налог, поля перков и эффекты подбора, окно зон, окно перков, карточка стройки, подъём острова и берег, сверено со сценой, ассетами и префабами. Главное меню, пауза, настройки и сохранения (профиль, забег-закладка, каталог построек): **2026-11-26**, сверено с кодом, сценой, `Canvas.prefab` и `ConfirmDialog.prefab`. Переделка стартового экрана, паузы и настроек (название над островом, окна в рамке подношения, кнопка ≡ в HUD, общий прозрачный `Dim`, затухания в таблице видимости): **2026-12-01**, сверено с кодом и `Canvas.prefab`. Строка «не хватает на подношение» под лентой (`OfferingWarning`), стойки и эффекты подбора от общей базы (`BaseRack`, `FX_Pickup_Base`), статистика (`Statistics`, кнопка Send Statistics в настройках): **2026-12-02**, сверено с кодом, `Canvas.prefab` и префабами. Не описана проводка звука (`SoundSystem` / `SoundDef`):
 > система в сцене есть, её поля и звуковые поля префабов сюда ещё не внесены.
 
 ## Принцип
@@ -166,6 +166,13 @@ SampleScene
     │   │   ├── Offering        → Point + Icon (Image)  (стоянка, 266..275: большой ромб и руки под ним. Ромб уезжает
     │   │   │                     вместе с руками — код прячет Point, лента везёт его копию; на стоянку из-за края
     │   │   │                     приезжает маленький ромб, после подношения снова большой с руками)
+    │   │   ├── OfferingWarning → CanvasGroup + OfferingWarning   ← строка «не хватает на подношение» под лентой:
+    │   │   │   │                 якоря (0,1)–(1,1), pivot (0,1), (0, −30), высота 13 — во всю ширину ленты. Видна
+    │   │   │   │                 за Warn Segments отрезков до подношения и только пока чего-то не хватает; дышит
+    │   │   │   │                 альфой. Кликов не ловит — наведение на ленту и подсказка работают сквозь неё
+    │   │   │   └── Label       → TMP_Text              (префикс «NOT ENOUGH FOR OFFERING:», m6x11plus 9, #A9231C,
+    │   │   │                     (0, −3) 80×8; без PixelSnapText. Запятые — его копии, недостающие ресурсы —
+    │   │   │                     ResourceUnit (цифра в цвет префикса), всё раскладывает код)
     │   │   └── Tooltip         → Image (HUD/tooltip, Sliced) + CanvasGroup + Vertical Layout Group + OfferingTooltip
     │   │       │                 ← подсказка подношения: видна, пока курсор на ленте; кликов не ловит
     │   │       ├── Header      → TMP_Text              («N years until Offering», m6x11plus 12, влево)
@@ -284,15 +291,16 @@ SampleScene
     │                             Label Micro5 22, #F3E9D2 + PixelSnapText
     ├── Settings                → CanvasGroup (α 0) + SettingsUI   ← настройки; открываются поверх MainMenu или
     │   │                         PauseMenu (у них на это время спрятаны Controls / Panel), проявляются за 0.12 с
-    │   └── Window              → окно по центру, 240×160
-    │       ├── BaseLeft / BaseRight → как у паузы, по 120×160
+    │   └── Window              → окно по центру, 240×188
+    │       ├── BaseLeft / BaseRight → как у паузы, по 120×188
     │       ├── Title           → TMP_Text «Settings», как у паузы
-    │       └── Rows            → Vertical Layout Group (Spacing 8, **Middle Center**) (0, −38) 190×104 — без
-    │           │                 ResetButton (настройки из паузы) три строки встают по центру
+    │       └── Rows            → Vertical Layout Group (Spacing 8, **Middle Center**) (0, −38) 190×132 — без
+    │           │                 ResetButton (настройки из паузы) четыре строки встают по центру
     │           ├── VolumeRow   → 190×20: Label «Volume» (Micro5 22, влево), Slider (102×20 с (52, 0); Min 0, Max 10,
     │           │                 Whole Numbers — громкость шагами по 10 %; дорожка #14161A, заливка #FFCB59, ручка
     │           │                 4×12 #F3E9D2), Value «100%» (вправо; текст пишет код)
     │           ├── FullscreenButton → Image (`res_panel`, Sliced) + Button 190×20, Label «Fullscreen: Off» (текст пишет код)
+    │           ├── StatisticsButton → то же, Label «Send Statistics: On» (текст пишет код) — отправка статистики
     │           ├── ResetButton → то же, Color Tint красноватый (#E69696) + HoldButton: Fill (заливка удержания, #C94848
     │           │                 α 0.85) и Label «Hold to Reset Progress»; видна только из главного меню
     │           └── BackButton  → Image (`res_panel`, Sliced) + Button 96×20, Label «Back»
@@ -432,7 +440,7 @@ SampleScene
 `CameraController`, `ZonePreviewOverlay`), а `UIRoot.Initialize` находит под Канвасом каждый `IUIElement` —
 выключенные тоже — и отдаёт набор ему. Сейчас это `BuildPaletteUI`, `SellButtonUI`, `BuildPanelToggle`,
 `ResourcePanel`, `ZoneSelectionUI`, `AgeAdvancePanel`, `AgeCostPanel`, `TimePanel`, `OfferingTooltip`,
-`PerkPanel`, `OfferingWindow`. Поэтому у экземпляра Канваса в сцене нет ни
+`OfferingWarning`, `PerkPanel`, `OfferingWindow`. Поэтому у экземпляра Канваса в сцене нет ни
 одного оверрайда со ссылкой на объект сцены — и появляться их не должно.
 
 Сам Canvas несёт две таблицы, и они отвечают на разные вопросы:
@@ -472,6 +480,10 @@ SampleScene
 | Canvas/Hud/TimePanel/Tooltip | OfferingTooltip | header, costContainer, anchor | `Header`, `Costs` (её Grid Layout Group: Cell 34×13, Spacing 2×3, Fixed Column Count 2, Child Alignment Upper Center), `Offering/Icon` — куда смотрит хвостик |
 | | | costPrefab, iconSet, shortColor, highlight | `Prefabs/Elements/ResourceUnit`, ResourceIconSet, #9B211E — ресурса не хватает, #FFD663 — слово Offering |
 | | | offset | (−2, −8): правый верхний угол подсказки (с хвостиком) от правого нижнего угла рук. Vertical Layout Group на корне: Padding 5 / 6 / 8 / 3, Spacing 3, Control Child Size — ширина и высота, Force Expand — ширина; **Content Size Fitter не вешать** — размер считает скрипт |
+| Canvas/Hud/TimePanel/OfferingWarning | OfferingWarning | warnSegments | 3 — за сколько отрезков (лет) до подношения строка может появиться; 0 — никогда |
+| | | prefix, unitPrefab, iconSet | `Label` (ребёнок этого объекта: его текст, шрифт, размер, цвет и высота — шрифт и строка цифры ResourceUnit; запятые — его копии), `Prefabs/Elements/ResourceUnit` (цифра красится в цвет префикса и режется по длине числа — `FitToAmount`), Resource Icon Set. Префикс не ребёнок или нет юнита — предупреждение в лог, строки нет |
+| | | wordGap, commaGap | 3 — пикселей между префиксом и первым ресурсом и после каждой запятой; 1 — между ресурсом и запятой за ним |
+| | | alphaLow, alphaHigh, breathSeconds, fadeSeconds | 0.35 / 0.8 — между чем качается альфа; 2 с — один вдох; 0.3 с — появление и исчезновение. Всё по реальному времени |
 | Canvas/Hud/AgePanel | AgeAdvancePanel | titleLabel, bonusValueLabel, bonusTextLabel | `Age/Title`, `Age/BonusValue`, `Age/BonusText`. Бонус из данных («+10% ALL PRODUCTION») делится по первому пробелу: число — в первой строке, остальное — во второй |
 | | | noBonusText, nextAgeButton | «NO BONUS» — у эпохи без бонуса (Age I без AgeDef или пустой бонус в данных): одна строка посередине между строками бонуса, высоту скрипт берёт из их позиций в префабе; `AdvanceButton` |
 | Canvas/Hud/AgePanel/Cost | AgeCostPanel | unitPrefab, container, iconSet | `Prefabs/Elements/ResourceUnit Variant For Age` (не сам ResourceUnit — см. его раздел), себя (Grid Layout Group), ResourceIconSet |
@@ -497,8 +509,8 @@ SampleScene
 | | | titleColor, maxWidth, offset, screenMargin | #A8B4D6 — цвет названия; 83 — ширина до переноса; (0, −2) — левый верхний угол подсказки от правого верхнего угла ячейки; 2 — отступ от края экрана |
 | Canvas/MainMenu | **MainMenuUI** | **controls, playButton, continueButton, newRunButton, settingsButton, quitButton** | `Controls` (GameObject — прячется, пока открыты настройки; название вне его и остаётся), кнопки `Controls/Buttons/*`, `Controls/SettingsButton`, `Controls/QuitButton`. Чего-то нет — ошибка на старте: меню — единственный вход в игру. Какие кнопки видны, решает код (Play или Continue + New Run); объект не выключать — его прячет UIVisibility |
 | Canvas/PauseMenu | PauseMenuUI | panel, resumeButton, settingsButton, mainMenuButton, quitButton | `Panel` и кнопки `Panel/Buttons/*`. Чего-то нет — предупреждение (Esc всё равно снимает паузу) |
-| Canvas/Settings | **SettingsUI** | **volumeSlider, fullscreenButton, resetButton, backButton** | `Window/Rows/VolumeRow/Slider` (его Max Value = число шагов громкости, Whole Numbers вкл.), `Window/Rows/FullscreenButton`, `Window/Rows/ResetButton` (его HoldButton), `Window/Rows/BackButton`. Чего-то нет — ошибка: настройку не поменять или окно закрывается только Esc |
-| | | volumeValue, fullscreenLabel, resetLabel | `VolumeRow/Value`, `FullscreenButton/Label`, `ResetButton/Label` — подписи; текст `resetLabel` в префабе — то, что кнопка пишет до сброса, после сброса код пишет «Progress Reset» и запирает кнопку до следующего открытия |
+| Canvas/Settings | **SettingsUI** | **volumeSlider, fullscreenButton, statisticsButton, resetButton, backButton** | `Window/Rows/VolumeRow/Slider` (его Max Value = число шагов громкости, Whole Numbers вкл.), `Window/Rows/FullscreenButton`, `Window/Rows/StatisticsButton`, `Window/Rows/ResetButton` (его HoldButton), `Window/Rows/BackButton`. Чего-то нет — ошибка: настройку не поменять или окно закрывается только Esc |
+| | | volumeValue, fullscreenLabel, statisticsLabel, resetLabel | `VolumeRow/Value`, `FullscreenButton/Label`, `StatisticsButton/Label`, `ResetButton/Label` — подписи; текст `resetLabel` в префабе — то, что кнопка пишет до сброса, после сброса код пишет «Progress Reset» и запирает кнопку до следующего открытия |
 | Canvas/Settings/Window/Rows/ResetButton | HoldButton | holdDuration, fill | 1.5 с удержания; `Fill`. Button на том же объекте — только для вида при наведении, ответ — удержание |
 | Canvas/ConfirmDialog | ConfirmDialog | messageText, yesButton, noButton (+ yesLabel, noLabel опц.) | разведены внутри префаба `ConfirmDialog`; текст кнопок в префабе — по умолчанию, вопрос и подписи New Run / Cancel передаёт код. Esc отвечает «нет» |
 
@@ -719,6 +731,11 @@ Root                → Rigidbody2D (Static) + Structure + ResourceSource + Reso
 **Бамбук** (`Prefabs/Nodes/Bamboo`) — вариант префаба `BaseWheat`: другие def, спрайты и ResourceSourceDef, всё
 остальное от пшеницы.
 
+**Стойки инструментов** (`Prefabs/Racks/Rack_*`, пять профессий) — варианты префаба `BaseRack`. Вариант меняет
+только def, `profession` у ToolRack, спрайты `Model_Ready` / `Model_Empty` (инструмент на месте / взят) и высоту
+модели — `Position Y` у `Visual`; у `Rack_blacksmith` высота стоит на самих `Model_Ready` и `Model_Empty`, а не на
+`Visual`. Физика, тень, LeanView, проекция — общие: правка в `BaseRack` доходит до всех пяти.
+
 **Лес** (`BaseForest`) = `Structure` + `DualVisual` с двумя раскладками деревьев (`Visual Left` / `Visual Right`) —
 какая включится, решает чётность ряда, чтобы соседние леса вставали «кирпичиком». Каждое дерево внутри —
 вложенный префаб `BaseTree` со своими `ResourceSource` + `ResourceSourceView`.
@@ -838,6 +855,11 @@ Root          → Rigidbody2D (KINEMATIC, Gravity Scale 0) + CollisionTarget + R
 `ResourceIconSet` (поле `pickupFx` в строке ресурса); свой у источника — в `ResourceSourceDef.pickupFx`, он главнее.
 **Не в сцену и не в префаб ноды** — систему инстанцирует `HarvestVfxSystem`, по одному общему эмиттеру на ПРЕФАБ
 эффекта (пшеница и мельница с одним колоском делят один), и переиспользует до конца сессии.
+
+Пять эффектов (`FX_Pickup_Wheat` / `Wood` / `Stone` / `Iron` / `Coin`) — варианты префаба **`FX_Pickup_Base`**: общие
+настройки частиц правятся в нём одном. Wheat, Stone, Iron и Coin меняют только имя и материал. У **Wood** свои ещё
+**Velocity over Lifetime** X / Y (1.5 / 1.5 против 4 / 2 в базе) и кривая **Size over Lifetime** (3 точки против 4) —
+правка этих полей в базе до бревна не дойдёт. Сам `FX_Pickup_Base` никуда не назначен — только основа вариантов.
 
 Три требования, которые система проверяет и о нарушении пишет в консоль с именем ассета:
 
@@ -1013,7 +1035,7 @@ Root → Button + BuildTabUI + Image (прозрачная)   (79×18; обла�
 visual, slideOffset (4 px), slideDuration (0.1 с), slideEase (OutQuad). Подпись и иконка необязательны:
 что назначено, то и показывается.
 
-### ResourceUnit (иконка + число; инстанцируют ResourcePanel, AgeCostPanel, HintView и OfferingTooltip в рантайме)
+### ResourceUnit (иконка + число; инстанцируют ResourcePanel, AgeCostPanel, HintView, OfferingTooltip и OfferingWarning в рантайме)
 ```
 Root          → ResourceUnit + LayoutElement (Preferred 34×13)   (своей раскладки нет — дети на якорях)
 ├── Backing   → Image (base_numbers, Sliced)   (подложка под числом: от x=6 до правого края, высота 8,
@@ -1039,6 +1061,8 @@ Image. Спрайт кольцо берёт иконкин (`Bind`), включ�
 Размер ячейки задаёт родитель: Grid Layout Group у ResourceBar и Cost (Cell Size 34×13) берёт свой Cell Size, а
 Layout Group, которая управляет размером детей (CostContainer в HintView), берёт Preferred из LayoutElement —
 без него ячейка там схлопнется в 0×0. Один префаб и для запасов, и для цены: цифры читаются одинаково.
+Исключение — строка `OfferingWarning`: там юниты стоят друг за другом без сетки, и код режет каждый по длине числа
+(`FitToAmount`: подложка кончается на пиксель за последней цифрой, как в полной ячейке).
 
 ### PerkSlot (ячейка взятого перка; инстанцирует PerkPanel в рантайме)
 ```
@@ -1178,8 +1202,9 @@ Script Execution Order настраивать **не нужно** (это кос
 
 ## Что должно произойти при Play
 
-1. `GameBootstrap.Awake`: громкость из настроек; включён тестовый режим — подставляются его пресеты и его файлы
-   сохранений (предупреждение `[TEST MODE]` в консоли); профиль с диска (`[Save] profile loaded …` или `… a fresh one`).
+1. `GameBootstrap.Awake`: громкость из настроек; в фоне стартуют сервисы статистики (`Statistics`); включён тестовый
+   режим — подставляются его пресеты и его файлы сохранений (предупреждение `[TEST MODE]` в консоли); профиль с диска
+   (`[Save] profile loaded …` или `… a fresh one`).
    Первый забег: есть сохранённый — он восстанавливается (остров, постройки, числа; `[Save] run found …`), иначе
    `RunManager.StartNewRun()` → RunContext, стартовые модификаторы, ресурсы и мета-перки из StartConfig плюс купленные
    мета-перки, `IslandSystem.GenerateForRun` → стартовая зона с домом и пирсом. Проводка систем и UI (набор `UIServices`
@@ -1187,8 +1212,8 @@ Script Execution Order настраивать **не нужно** (это кос
 2. **Стартовое окно** поверх замершего острова (затемнение, «Little Peeps»): Play / Settings / Quit, а если есть забег,
    который можно продолжить, — Continue / New Run / Settings / Quit. HUD скрыт, камера не двигается. Play и Continue —
    в игру (Continue удаляет файл забега); New Run спрашивает («Start a new run? This one won't be cashed in.») и строит
-   новый остров; Settings — громкость, полноэкранный режим и Reset Progress удержанием 1.5 с (профиль с нуля, забег под
-   меню тоже пропадает — Play построит новый); Quit — выход (в редакторе — стоп Play). Esc закрывает вопрос и настройки.
+   новый остров; Settings — громкость, полноэкранный режим, отправка статистики и Reset Progress удержанием 1.5 с
+   (профиль с нуля, забег под меню тоже пропадает — Play построит новый); Quit — выход (в редакторе — стоп Play). Esc закрывает вопрос и настройки.
 3. В игре: юниты вылетают из домов и отскакивают; `Unassigned` берут инструмент на стойке и работают профессией;
    удар по ноде платит по её `workerYields`; вокруг нор гуляют звери; уставшие возвращаются в дом. Тап — буст юнитов в
    радиусе со щелчком. Продолженный забег (Continue) — всё на своих местах, а все жители сначала дома: отдыхают
@@ -1204,11 +1229,14 @@ Script Execution Order настраивать **не нужно** (это кос
    3, 4 …); на любом экране поверх игры часы и лента стоят. Перед отъездом большого ромба полоса наползает на точки
    ему навстречу со скоростью ленты. Когда до подношения остаётся ≈4,5 года, большой ромб справа уезжает вместе
    с руками, а на его место из-за края приезжает маленький. Курсор на ленте → подсказка «N years until Offering»
-   и квота (красным — чего не хватает).
+   и квота (красным — чего не хватает). За 3 года до подношения, если запаса не хватает, под лентой проявляется
+   «NOT ENOUGH FOR OFFERING:» с недостающим (иконка и сколько не хватает), медленно «дышит»; числа тают по мере
+   сбора, квота набрана — строка гаснет, снова потратили — возвращается.
 8. Ромб дошёл до кружка → пауза, затемнение и окно «Gods Demand the Offering» с квотой (красным — чего не хватает):
    **Pay the Offering** (бледная и не жмётся, если не хватает) → выбор перка (в особом цикле — особые перки) и
    следующий цикл, на стоянке снова большой ромб с руками; **Face the Wrath** — держать секунду, заливка тёмно-красным
-   растёт слева направо (отпустил или увёл курсор — сброс) → очки престижа (новые эпохи сверх рекорда и
+   растёт слева направо (отпустил или увёл курсор — сброс) → событие статистики `runEnded` (если она включена;
+   в Debug Panel) → очки престижа (новые эпохи сверх рекорда и
    время игры) → мета-экран (тратим очки на мета-перки; цена синяя — хватает, красная — нет, у купленного скрыта) →
    **Next Island** → новый забег с цикла 1 и года 1; камера снова в центре острова. Профиль на диске уже записан
    (после кэш-ина и каждой покупки), сохранённого забега нет — его удалил кэш-ин.
@@ -1258,6 +1286,25 @@ Script Execution Order настраивать **не нужно** (это кос
 - **Y-сортировка:** на URP 2D Renderer-ассете (`Assets/Settings/Renderer2D.asset`) — Transparency Sort Mode = Custom Axis, Axis (0,1,0). Юниты и постройки — на одном Sorting Layer (`Entities`) с равным Order, сортируются по Y динамически.
 - **Sorting Layers** снизу вверх: Water, Island, Ground, Default, Entities, Overlay, Mesh. **Island** — все тайлмапы острова (земля, кайма, декор, границы, волны, тень острова; на нём же проекции построек); **Ground** — то, что лежит на земле (рисовое поле, пни, стерня, щебень, пустые кусты), а ещё превью зоны, подсветка территории госта (Order 1001) и подложка стройплощадки (Order 1000). Сетка стройки — на Mesh, поверх всего. Так лежащее на земле всегда над тайлами, какой бы Order ни стоял у тех и других.
 - **Global Light 2D → Target Sorting Layers:** должны быть отмечены все слои, на которых что-то рисуется, Island в том числе. Новый слой сортировки сам туда может не попасть — тогда всё на нём чёрное.
+
+## Статистика (Unity Analytics) — вне сцены
+
+В сцене для неё ничего нет: `Statistics` — статический класс, его запускает `GameBootstrap.Awake`. Всё, что надо
+настроить, — в Unity Cloud (дашборд проекта) и в привязке проекта.
+
+- **Привязка.** Проект привязан к облачному проекту (**Edit → Project Settings → Services**). Без привязки сервисы
+  не стартуют: в консоли `[Statistics] Unity Services did not start — no statistics this session.`, игра идёт.
+- **Project Settings ничего включать не надо.** Старые флажки Analytics в Services (Legacy) выключены и пусть
+  остаются: пакет `com.unity.services.analytics` работает без них.
+- **Окружения.** Редактор и Development Build шлют в окружение **`development`** — оно должно быть в дашборде
+  (Project → Environments). Релизная сборка — в **`production`**.
+- **Событие `runEnded`** (конец забега, кара принята) заведено в **Analytics → Event Manager** окружения
+  `development`, параметры `runSeconds` и `playSeconds`, оба Integer. Событие, которого нет в Event Manager, дашборд
+  отбрасывает; удалить событие или параметр потом нельзя. **Перед релизом** — Copy to Environment → `production`.
+- **Проверка.** В редакторе — **Services → Analytics → Debug Panel** (что ушло из игры); в дашборде —
+  **Event Browser** (последние события за 48 ч, приходят с задержкой до 10 мин).
+- **Выключатель** — кнопка Send Statistics в настройках (`GameSettings.SendStatistics`, по умолчанию вкл.). Off
+  запрещает сбор и просит Unity удалить уже собранное.
 
 ## Бонусы (RunStats) — коротко
 

@@ -133,6 +133,58 @@ namespace LittlePeeps.Tests
             Assert.That(resources.GetResource(ResourceType.Coins), Is.EqualTo(0f));
         }
 
+        // A fence pays nothing of its own either, so like the house every working hit carries the extra.
+        [Test]
+        public void TaxedFence_WorkingUnit_PaysTheExtra_Useful()
+        {
+            Expect(HitVerdict.Useful, Taxed(MakeFence()), Worker(UnitType.Farmer));
+            Assert.That(resources.GetResource(ResourceType.Coins), Is.EqualTo(0.1f).Within(1e-4f));
+        }
+
+        // --- the extra on a building that pays itself: only on a hit it paid -------------------------
+
+        [Test]
+        public void TaxedRock_Miner_PaysTheExtra()
+        {
+            Expect(HitVerdict.Useful, Taxed(MakeRock()), Worker(UnitType.Miner));
+            Assert.That(resources.GetResource(ResourceType.Coins), Is.EqualTo(0.1f).Within(1e-4f));
+        }
+
+        // The rock pays a lumberjack nothing, and a hit it doesn't pay doesn't use it up either — an extra
+        // on it would pay forever. Hit past the rock's own ten, so a rock that ran out can't pass for it.
+        [Test]
+        public void TaxedRock_OtherProfession_PaysNoExtra_Useless()
+        {
+            var rock = Taxed(MakeRock());
+            var lumberjack = Worker(UnitType.Lumberjack);
+
+            for (int i = 0; i < 20; i++) Expect(HitVerdict.Useless, rock, lumberjack);
+            Assert.That(resources.GetResource(ResourceType.Coins), Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void TaxedSawmill_Lumberjack_PaysTheExtra_OnTheCut()
+        {
+            var sawmill = Taxed(MakeSawmill(out _, building: true));
+
+            Assert.That(Strike(sawmill, Worker(UnitType.Lumberjack), Vector2Int.left).Verdict, Is.EqualTo(HitVerdict.Useful));
+            Assert.That(resources.GetResource(ResourceType.Coins), Is.EqualTo(0.1f).Within(1e-4f));
+        }
+
+        // A farmer at the awaited end: the gate lets it through, the saw neither pays it nor turns — so the
+        // same end would take it again and again. No extra, however often.
+        [Test]
+        public void TaxedSawmill_OtherProfession_AtTheAwaitedEnd_PaysNoExtra()
+        {
+            var sawmill = Taxed(MakeSawmill(out var saw, building: true));
+            var farmer = Worker(UnitType.Farmer);
+
+            for (int i = 0; i < 5; i++)
+                Assert.That(Strike(sawmill, farmer, Vector2Int.left).Verdict, Is.EqualTo(HitVerdict.Useless));
+            Assert.That(resources.GetResource(ResourceType.Coins), Is.EqualTo(0f));
+            Assert.That(saw.Awaited, Is.EqualTo(Sawmill.End.Left));
+        }
+
         // --- tavern ---------------------------------------------------------------------------------
 
         [Test]
@@ -773,14 +825,16 @@ namespace LittlePeeps.Tests
             return Build(go);
         }
 
-        // A house put up the way StructureSystem does it, with "+0.1 coin a hit" on its def.
-        private CollisionTarget TaxedHouse(int capacity)
+        private CollisionTarget TaxedHouse(int capacity) => Taxed(MakeHouse(capacity));
+
+        // A building put up the way StructureSystem does it, with "+0.1 coin a hit" on its def.
+        private CollisionTarget Taxed(CollisionTarget target)
         {
-            var house = (Structure)MakeHouse(capacity);
-            house.def = Keep(ScriptableObject.CreateInstance<StructureDef>());
-            house.Initialize(resources);
-            Tax(house.def);
-            return house;
+            var building = (Structure)target;
+            building.def = Keep(ScriptableObject.CreateInstance<StructureDef>());
+            building.Initialize(resources);
+            Tax(building.def);
+            return building;
         }
 
         private void Tax(StructureDef def) => resources.Stats.Add(new StatModifier
@@ -803,6 +857,10 @@ namespace LittlePeeps.Tests
 
         private CollisionTarget MakeTree(int hits)
             => Build(Source(Def("Tree", Depletion.Regrow, hits, UnitType.Unassigned, UnitType.Lumberjack)));
+
+        // Listed like the real rock — no profession and the miner — and a building, like it.
+        private CollisionTarget MakeRock()
+            => Build(Source(Def("Rock", Depletion.Regrow, 10, UnitType.Unassigned, UnitType.Miner), building: true));
 
         private static ResourceSourceDef NodeDef(string name)
         {
@@ -836,10 +894,11 @@ namespace LittlePeeps.Tests
         }
 
         // Listed like the real sawmill — the lumberjack only — with its 3×1 body centred on the origin, so the
-        // ends are at x = ±1.5. The default reach is whatever the component ships with.
-        private CollisionTarget MakeSawmill(out Sawmill saw, float? endReach = null)
+        // ends are at x = ±1.5. The default reach is whatever the component ships with. `building` = on a
+        // Structure, as the real one stands.
+        private CollisionTarget MakeSawmill(out Sawmill saw, float? endReach = null, bool building = false)
         {
-            var go = Source(Def("Sawmill", Depletion.Never, 0, UnitType.Lumberjack));
+            var go = Source(Def("Sawmill", Depletion.Never, 0, UnitType.Lumberjack), building: building);
             go.GetComponent<BoxCollider2D>().size = new Vector2(3f, 1f);
             saw = go.AddComponent<Sawmill>();
             if (endReach.HasValue) SetField(saw, "endReach", endReach.Value);
@@ -896,10 +955,13 @@ namespace LittlePeeps.Tests
         }
 
         // A payer on its own object, not woken yet — the add-ons go on first. `trigger` = walk-through.
-        private GameObject Source(ResourceSourceDef def, bool trigger = false)
+        // `building` = the payer of a building (a rock, the sawmill): the Structure goes on first, so the
+        // source's [RequireComponent] finds it instead of pulling in a bare CollisionTarget.
+        private GameObject Source(ResourceSourceDef def, bool trigger = false, bool building = false)
         {
             var go = Make(def.name);
             go.AddComponent<BoxCollider2D>().isTrigger = trigger;
+            if (building) go.AddComponent<Structure>();
             var source = go.AddComponent<ResourceSource>();   // [RequireComponent] pulls in the CollisionTarget
             SetField(source, "def", def);
             source.Initialize(resources, null, null);   // no regrow here — nobody and no cells for one to wait on

@@ -7,13 +7,14 @@ namespace LittlePeeps
     // Spawner structures add a Spawner component; resource structures (Tree/Wheat/Forge/Church) add
     // a ResourceSource component.
     //
-    // It is also an effect of its own, which every building has without a line in any prefab: the extra
-    // resource a perk makes it pay on every working hit (AdditionalResourcePerHit — "houses pay 0.1 coin a
-    // hit"). CollisionTarget picks it up with the other ICollisionEffects, so it runs after the gates like
-    // any payer, and a building no modifier names pays nothing and stays the plain wall it was. Only a
-    // building StructureSystem has put up is given the ResourceSystem: a construction site is a Structure
-    // too, and it pays nothing extra until it stands.
-    public class Structure : CollisionTarget, ICollisionEffect
+    // Every building also pays, without a line in any prefab, the extra resource a perk makes it pay on a
+    // working hit (AdditionalResourcePerHit — "houses pay 0.1 coin a hit"): PayExtra says what. WHEN is
+    // CollisionTarget.Work's rule — after the gates, and on a building with a payer of its own (a rock, the
+    // sawmill) only on a hit that payer worked; a house or a fence, with none, pays it on every working hit.
+    // A building no modifier names pays nothing and stays the plain wall it was. Only a building
+    // StructureSystem has put up is given the ResourceSystem: a construction site is a Structure too, and it
+    // pays nothing extra until it stands.
+    public class Structure : CollisionTarget
     {
         public StructureDef def;
 
@@ -30,19 +31,22 @@ namespace LittlePeeps
         // Injected by StructureSystem on a building it puts up, like ResourceSource.Initialize.
         public void Initialize(ResourceSystem system) => resourceSystem = system;
 
-        // ICollisionEffect — whether this building pays anything extra at all; only asked when the hit did
-        // nothing, to tell a gate's refusal (Blocked) from a wall (Useless).
-        public bool Serves(Unit unit)
+        // Whether this building pays anything extra at all; only asked when the hit did nothing, to tell a
+        // gate's refusal (Blocked) from a wall (Useless).
+        protected override bool PaysExtra
         {
-            for (int i = 0; i < ResourceTypes.Length; i++)
-                if (ExtraPerHit(ResourceTypes[i]) > 0f) return true;
-            return false;
+            get
+            {
+                for (int i = 0; i < ResourceTypes.Length; i++)
+                    if (ExtraPerHit(ResourceTypes[i]) > 0f) return true;
+                return false;
+            }
         }
 
-        // ICollisionEffect — every resource the run's modifiers name for this building, through the
-        // production gateway like any harvest. Out of the tax anchor, or the building's root without one —
-        // the same default a source without an fx anchor uses.
-        public HitOutcome OnHit(Unit unit, CollisionTarget target)
+        // Every resource the run's modifiers name for this building, through the production gateway like any
+        // harvest. Out of the tax anchor, or the building's root without one — the same default a source
+        // without an fx anchor uses.
+        protected override HitOutcome PayExtra(Unit unit)
         {
             if (unit == null) return HitOutcome.None;
 

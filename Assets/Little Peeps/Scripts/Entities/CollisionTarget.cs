@@ -10,8 +10,9 @@ namespace LittlePeeps
     // Then, for a WORKING unit only, the ICollisionEffect components, after every IHitGate on the target
     // has let the hit through — a drunk unit still works. A tired unit nobody let in stops between the
     // two — that one check is the whole "tired units can't work" rule, so no effect or gate has to check
-    // stamina. Structure derives from this; an object can also use CollisionTarget directly + effect
-    // components like ResourceSource.
+    // stamina. Last comes the extra a perk makes a building pay on top (PayExtra), and only here, where the
+    // effects' outcome is known, can it be told whether the hit it rides on paid. Structure derives from
+    // this; an object can also use CollisionTarget directly + effect components like ResourceSource.
     //
     // Every hit ends in one HitReport (HitResolved): how it went — Useful, Blocked, Useless — for whatever
     // shows it. The verdict is settled here and nowhere else, because only here is the whole hit in view: a
@@ -156,6 +157,12 @@ namespace LittlePeeps
         // The working half of a hit: gates first (a refused hit has no effect, a kept one was the gate's own
         // work), only then the effects — and the hit counts as the most any of them did. The gates see where
         // the hit landed (IHitGate).
+        //
+        // Then the extra (PayExtra), which rides ON TOP of what the effects did: on a target with effects of
+        // its own, only on a hit one of them worked. A source that turned the unit away pays no extra either —
+        // a lumberjack at a rock or a farmer at the saw gets nothing there, and that very hit is the one that
+        // never uses the rock up or turns the saw, so an extra on it would pay forever. A target with no
+        // effect (a house, a fence) has nothing to ride on: every working hit there carries it.
         private HitOutcome Work(Unit unit, in HitReport hit)
         {
             for (int i = 0; i < gates.Length; i++)
@@ -171,8 +178,21 @@ namespace LittlePeeps
                 var done = effects[i].OnHit(unit, this);
                 if (done > outcome) outcome = done;
             }
+
+            if (effects.Length == 0 || outcome != HitOutcome.None)
+            {
+                var extra = PayExtra(unit);
+                if (extra > outcome) outcome = extra;
+            }
             return outcome;
         }
+
+        // The extra resource a perk makes this target pay on a working hit, on top of what its effects do — a
+        // building's (Structure). Work alone decides WHEN; these say only what is paid and whether anything
+        // is at all. A bare target pays nothing extra.
+        protected virtual HitOutcome PayExtra(Unit unit) => HitOutcome.None;
+
+        protected virtual bool PaysExtra => false;
 
         // The hit's verdict, told to whoever shows it (see HitVerdict). Whom the target is for is asked only
         // when nothing worked, and after the fact — safe, because a refused hit has changed nothing.
@@ -187,14 +207,16 @@ namespace LittlePeeps
         }
 
         // Whether anything here is for this unit at all, the moment aside: a door it would go through, a
-        // source that pays it. Gates don't take part — they say whether now, never whom for.
+        // source that pays it. Gates don't take part — they say whether now, never whom for. The extra is for
+        // whomever the effects are for, since it rides on their hit (Work), so it adds someone only where
+        // there are no effects.
         private bool Serves(Unit unit)
         {
             for (int i = 0; i < entrances.Length; i++)
                 if (entrances[i].Serves(unit)) return true;
             for (int i = 0; i < effects.Length; i++)
                 if (effects[i].Serves(unit)) return true;
-            return false;
+            return effects.Length == 0 && PaysExtra;
         }
 
         // The face a hit landed on, as its outward axis. Unity may report the contact normal either way

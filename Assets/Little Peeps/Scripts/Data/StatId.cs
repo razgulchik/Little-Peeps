@@ -76,12 +76,14 @@ namespace LittlePeeps
         // building of every kind.
         YieldPerStructure,  // scope: (ResourceType, structure) — yield percent per standing building
 
-        // A resource a building pays on top of whatever it pays already, for every working hit on it
-        // (Structure.OnHit: "houses pay 0.1 coin a hit"). The base is 0 everywhere — no building pays extra
+        // A resource a building pays on top of whatever it pays already, for a working hit on it
+        // (Structure.PayExtra: "houses pay 0.1 coin a hit"). The base is 0 everywhere — no building pays extra
         // on its own — so Flat sets the amount and a percent only scales that flat. Paid after the hit's
-        // gates, so an overheated forge or a spent market visit pays no extra either; credited through
-        // AddHarvest with no source, so yield and production bonuses on that resource reach it. A
-        // construction site pays nothing. Empty structure = every building.
+        // gates, so an overheated forge or a spent market visit pays no extra either; and on a building that
+        // pays something itself (a rock, the sawmill) only on a hit it paid — a lumberjack at a rock gets no
+        // extra coin, or it would forever (CollisionTarget.Work). A house or a fence pays it on every working
+        // hit. Credited through AddHarvest with no source, so yield and production bonuses on that resource
+        // reach it. A construction site pays nothing. Empty structure = every building.
         AdditionalResourcePerHit, // scope: (ResourceType, structure) — extra amount one working hit pays
 
         // How many units the player's hand picks up and carries at once (CarrySystem). A count like HouseCapacity —

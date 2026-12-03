@@ -176,6 +176,19 @@ namespace LittlePeeps
             var root = new GameObject("Blueprint").transform;
             root.SetParent(parent, false);
 
+            // A visual drawn as a SortingGroup (a house: its insides, light and walls in layers) keeps its layers in
+            // order inside the group and sorts against the island as one piece, from the group's spot. The copies
+            // below keep the layers' orders, so the blueprint takes a group like it, on the same spot — or those
+            // orders would count against the whole island.
+            var group = copy.GetComponentInChildren<UnityEngine.Rendering.SortingGroup>(true);
+            if (group != null && group.enabled)
+            {
+                root.position = group.transform.position;
+                var mirror = root.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>();
+                mirror.sortingLayerID = group.sortingLayerID;
+                mirror.sortingOrder = group.sortingOrder;
+            }
+
             foreach (var source in copy.GetComponentsInChildren<SpriteRenderer>(true))
             {
                 if (source.sprite == null || !source.enabled || !ShownWithin(source.transform, copy.transform))

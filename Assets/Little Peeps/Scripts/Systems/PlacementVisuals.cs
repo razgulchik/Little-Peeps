@@ -155,6 +155,8 @@ namespace LittlePeeps
 
             renderers = go.GetComponentsInChildren<SpriteRenderer>(true);
             foreach (var r in renderers) r.sortingOrder += 1;   // draw above the placed structures
+            // A visual drawn as a SortingGroup (a house, a sawmill) sorts by its group, not by its renderers.
+            foreach (var g in go.GetComponentsInChildren<UnityEngine.Rendering.SortingGroup>(true)) g.sortingOrder += 1;
             return go;
         }
 

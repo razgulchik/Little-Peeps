@@ -1,9 +1,11 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace LittlePeeps
 {
     // A drop shadow for any sprite: a black, translucent copy of this object's SpriteRenderer, drawn one
-    // sorting step behind it and shifted by a few pixels. Nothing is authored by hand — the shadow object
+    // sorting step behind it (in a SortingGroup — behind all of the group's art, see OrdersBehind) and
+    // shifted by a few pixels. Nothing is authored by hand — the shadow object
     // is CREATED at Start from the renderer it sits next to, so the model's sprite is the single source of
     // truth: swap the art and the shadow follows. Every frame it re-copies what shapes the silhouette
     // (sprite, flip, sorting), so an animated unit or a y-sorted sprite keeps a matching shadow for free.
@@ -31,6 +33,7 @@ namespace LittlePeeps
 
         private SpriteRenderer source;
         private SpriteRenderer shadow;   // null until Start, and forever when castShadow is off
+        private int ordersBehind = 1;    // how many sorting steps under its sprite the shadow sorts; set at Start
 
         // True for a renderer that is somebody's shadow — PlacementVisuals keeps those out of its tints.
         // Answered by the parent's SpriteShadow, so the "shadow is a child of its source" layout stays
@@ -46,6 +49,8 @@ namespace LittlePeeps
             if (!castShadow) { enabled = false; return; }
 
             source = GetComponent<SpriteRenderer>();
+            ordersBehind = OrdersBehind(source.sortingOrder, LowestOrderInGroup());   // before the shadow exists
+
             var go = new GameObject("Shadow");
             go.transform.SetParent(transform, false);
             shadow = go.AddComponent<SpriteRenderer>();
@@ -86,7 +91,27 @@ namespace LittlePeeps
             shadow.flipX = source.flipX;
             shadow.flipY = source.flipY;
             shadow.sortingLayerID = source.sortingLayerID;
-            shadow.sortingOrder = source.sortingOrder - 1;
+            shadow.sortingOrder = source.sortingOrder - ordersBehind;
+        }
+
+        // How many sorting steps under its sprite the shadow goes: one, or — inside a SortingGroup — down past the
+        // group's lowest art. A sprite with cut-outs (the house's windows and door) shows the layers drawn under it
+        // through them, and those must cover the shadow, not the other way round. Where the sprite is the group's
+        // lowest art (every other building), that is one step, as outside a group.
+        public static int OrdersBehind(int sourceOrder, int lowestInGroup) =>
+            Mathf.Max(1, sourceOrder - lowestInGroup + 1);
+
+        // The lowest order of the art in this sprite's SortingGroup, other shadows left out; its own order outside a
+        // group. Read once: the orders inside a visual are authored in the prefab.
+        private int LowestOrderInGroup()
+        {
+            int lowest = source.sortingOrder;
+            var group = GetComponentInParent<SortingGroup>();
+            if (group == null) return lowest;
+
+            foreach (var r in group.GetComponentsInChildren<SpriteRenderer>(true))
+                if (!IsShadow(r)) lowest = Mathf.Min(lowest, r.sortingOrder);
+            return lowest;
         }
     }
 }

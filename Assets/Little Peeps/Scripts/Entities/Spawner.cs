@@ -271,6 +271,19 @@ namespace LittlePeeps
             }
         }
 
+        // Whether anyone rests inside right now — for the house's look (HouseView: a candle in the windows,
+        // smoke from the chimney). False before Warmup.
+        public bool IsOccupied
+        {
+            get
+            {
+                if (slots == null) return false;
+                foreach (var slot in slots)
+                    if (slot.state == SlotState.Occupied) return true;
+                return false;
+            }
+        }
+
         // Take a unit into a slot to rest inside the structure.
         private void OccupySlot(Slot slot, Unit unit)
         {

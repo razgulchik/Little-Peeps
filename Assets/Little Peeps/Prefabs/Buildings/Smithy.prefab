@@ -97,6 +97,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4058438610703662143}
   - component: {fileID: 1815386865133769710}
+  - component: {fileID: 3184471059917370112}
   m_Layer: 0
   m_Name: DoorGlow
   m_TagString: Untagged
@@ -174,6 +175,25 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!114 &3184471059917370112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 849727614567285341}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a32c5866a10c4189a24f9c18c49e32b8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  frames:
+  - {fileID: 21300000, guid: df5ac1c6413d49849e49adc62e3a678a, type: 3}
+  - {fileID: 21300000, guid: 80bfe061811f4f148acd6f3331f407b9, type: 3}
+  - {fileID: 21300000, guid: 278823833a314c5479d6d9d1c799e826, type: 3}
+  steadiness: 0.45
+  flickerSpeed: 4
+  minHold: 0.08
 --- !u!1 &1374419711436438694
 GameObject:
   m_ObjectHideFlags: 0
@@ -494,6 +514,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8499655863429487855}
   - component: {fileID: 4967473083626691826}
+  - component: {fileID: 6603358213482290176}
   m_Layer: 0
   m_Name: ChimneyFire
   m_TagString: Untagged
@@ -571,6 +592,26 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!114 &6603358213482290176
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4791695439002058028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a32c5866a10c4189a24f9c18c49e32b8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  frames:
+  - {fileID: 21300000, guid: 2729d643d6d34793841cacbe93006fc6, type: 3}
+  - {fileID: 21300000, guid: 55d0bf900511468a9588856a71c2817e, type: 3}
+  - {fileID: 21300000, guid: a08eea26af6a4dfb8c27fb0332a11c34, type: 3}
+  - {fileID: 21300000, guid: d4e2f93c2600a974a96a8a667b8a1790, type: 3}
+  steadiness: 0.4
+  flickerSpeed: 6
+  minHold: 0.06
 --- !u!1 &7501885316365535831
 GameObject:
   m_ObjectHideFlags: 0

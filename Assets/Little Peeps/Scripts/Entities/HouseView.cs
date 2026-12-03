@@ -10,8 +10,9 @@ namespace LittlePeeps
     // dark of the windows and the doorway) at the bottom, the light over them, the house with its windows and
     // door cut out on top. So the light shows only through the cut-outs. It is a row of sprites from dim to
     // bright, never a colour: the pixels stay the art's, and a tint (the sell hover) is not fought over. Lit, it
-    // flickers over the brightest levels like a candle; it comes up through the levels when someone comes in and
-    // goes down through them when the last one leaves.
+    // flickers over the brightest levels like a candle (by SpriteFlicker.FlickerLevel, the rule the forge's and
+    // the furnace's fires use); it comes up through the levels when someone comes in and goes down through them
+    // when the last one leaves.
     //
     // Cold state rule (as ForgeHeatView): in the prefab the light renderer is OFF and the smoke's Play On Awake is
     // off. The placement ghost is the prefab with this view disabled and a site's blueprint copies only the
@@ -109,7 +110,8 @@ namespace LittlePeeps
             if (Time.time < nextChange) return;
 
             int goal = occupied
-                ? FlickerLevel(Mathf.PerlinNoise(noiseRow, Time.time * flickerSpeed), Brightest, FirstFlicker, steadiness)
+                ? SpriteFlicker.FlickerLevel(Mathf.PerlinNoise(noiseRow, Time.time * flickerSpeed), Brightest,
+                                             FirstFlicker, steadiness)
                 : Off;
             if (goal == level) return;
 
@@ -124,18 +126,6 @@ namespace LittlePeeps
             level = newLevel;
             windowLight.enabled = level != Off;
             if (level != Off) windowLight.sprite = lightLevels[level];
-        }
-
-        // The level the candle burns at for a noise value 0..1: the brightest while the noise is in the top
-        // `steadiness` of its range, and down to `firstFlicker` as it falls from there toward 0.
-        public static int FlickerLevel(float noise, int brightest, int firstFlicker, float steadiness)
-        {
-            int dips = brightest - firstFlicker;   // how many levels the candle can dip
-            float full = 1f - steadiness;          // the noise from here up burns at the brightest
-            if (dips <= 0 || noise >= full) return brightest;
-
-            float depth = (full - Mathf.Max(0f, noise)) / full;   // 0 just under `full` .. 1 at noise 0
-            return brightest - Mathf.Clamp(Mathf.CeilToInt(depth * dips), 1, dips);
         }
     }
 }

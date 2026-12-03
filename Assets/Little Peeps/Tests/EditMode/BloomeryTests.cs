@@ -6,9 +6,9 @@ using UnityEngine;
 namespace LittlePeeps.Tests
 {
     // The bloomery as pure rules: what a working hit does by the charges held and the fuel beside it
-    // (Bloomery.Decide), which look the embers show (BloomeryView.LookIndex), the ring of cells around a
-    // footprint (Surroundings) and the placement rule built on it — a tree beside it, diagonals included
-    // (StructureDef.needsNeighbour through IslandGrid.CanPlace).
+    // (Bloomery.Decide), which look the furnace shows and which live embers burn (BloomeryView.LookIndex,
+    // EmberLit), the ring of cells around a footprint (Surroundings) and the placement rule built on it — a tree
+    // beside it, diagonals included (StructureDef.needsNeighbour through IslandGrid.CanPlace).
     //
     // The bloomery stands 1x2 at (-3,-2): cells (-3,-2) and (-3,-1). Negative, as half of every island is.
     public class BloomeryTests
@@ -37,6 +37,16 @@ namespace LittlePeeps.Tests
         public void Look_OnePerCharge_AndTheLastOneHolds(int charges, int expected)
         {
             Assert.AreEqual(expected, BloomeryView.LookIndex(charges, 3));
+        }
+
+        [TestCase(0, 0, false, TestName = "Cold: the first ember is out")]
+        [TestCase(0, 1, true, TestName = "One charge: the first ember burns")]
+        [TestCase(1, 1, false, TestName = "One charge: the second ember is out")]
+        [TestCase(1, 2, true, TestName = "Two charges: the second ember burns")]
+        [TestCase(0, 2, true, TestName = "Two charges: the first keeps burning")]
+        public void Ember_LightsWithItsCharge(int index, int charges, bool expected)
+        {
+            Assert.AreEqual(expected, BloomeryView.EmberLit(index, charges));
         }
 
         // --- the ring ----------------------------------------------------------------------------------

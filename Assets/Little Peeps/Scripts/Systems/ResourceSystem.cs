@@ -12,6 +12,11 @@ namespace LittlePeeps
 
         private readonly Dictionary<ResourceType, ReactiveValue<float>> resources = new();
 
+        // The run's wallet (RunContext.resources): every change made here is written into it too, so the run
+        // holds what the bar shows — the save reads it from there (RunManager.Capture). Bound like `harvested`:
+        // a new run brings a new dictionary, and the ReactiveValues above, which outlive runs, carry it to the UI.
+        private Dictionary<ResourceType, float> wallet;
+
         // The run's bonus layer, held so harvest gains can be scaled by yield/production modifiers.
         private RunStats stats;
 
@@ -33,6 +38,7 @@ namespace LittlePeeps
         // Populate ReactiveValues from RunContext starting amounts (one per ResourceType)
         public void Initialize(RunContext context)
         {
+            wallet = context.resources;
             stats = context.stats;
             harvested = context.harvested;
             standing = context.standing;
@@ -55,12 +61,15 @@ namespace LittlePeeps
             }
         }
 
-        // Add (or subtract) delta; clamp to 0; publish ResourceChangedEvent
+        // Add (or subtract) delta; clamp to 0; publish ResourceChangedEvent. The one place the wallet changes
+        // after Initialize — harvests and spends all come through here — so it is the one place that keeps the
+        // run's own copy (`wallet`) equal to it.
         public void AddResource(ResourceType type, float delta)
         {
             if (!resources.TryGetValue(type, out var rv)) return;
 
             rv.Value = Mathf.Max(0f, rv.Value + delta);
+            if (wallet != null) wallet[type] = rv.Value;
             EventBus<ResourceChangedEvent>.Publish(new ResourceChangedEvent
             {
                 ResourceType = type,

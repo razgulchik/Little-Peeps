@@ -14,6 +14,10 @@ namespace LittlePeeps
         // How many perk rolls the run has made: the number the next one is derived from (PerkSystem.RollPerks).
         public int perkRolls;
 
+        // The wallet. Filled with the starting amounts before the run is built (start config, meta perks — or the
+        // save, on Continue); from then on ResourceSystem keeps it equal to what the bar shows, so the save takes
+        // the wallet as it stands. Change it through ResourceSystem during a run: a write here alone would not
+        // reach the bar.
         public Dictionary<ResourceType, float> resources = new();
         public Dictionary<Vector2Int, StructureInstance> structures = new();
         public Dictionary<Edge, EdgeInstance> fences = new();

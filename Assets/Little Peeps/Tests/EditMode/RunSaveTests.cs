@@ -461,4 +461,68 @@ namespace LittlePeeps.Tests
             }
         }
     }
+
+    // The save takes the wallet from RunContext.resources (RunManager.Capture), so it must hold what the bar
+    // shows, not the run's starting amounts — it once held only those, and every continued run came back with
+    // the wallet it began with. ResourceSystem is a component: Test Runner only.
+    public class RunWalletTests
+    {
+        private GameObject systemsGo;
+        private ResourceSystem resourceSystem;
+        private ResourceSourceDef stoneSource;
+
+        [SetUp]
+        public void SetUp()
+        {
+            systemsGo = new GameObject("ResourceSystem");
+            resourceSystem = systemsGo.AddComponent<ResourceSystem>();
+            stoneSource = ScriptableObject.CreateInstance<ResourceSourceDef>();
+            stoneSource.resource = ResourceType.Stone;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (systemsGo != null) Object.DestroyImmediate(systemsGo);
+            if (stoneSource != null) Object.DestroyImmediate(stoneSource);
+            EventBus<ResourceChangedEvent>.Clear();
+            EventBus<HarvestedEvent>.Clear();
+        }
+
+        private static float Held(RunContext run, ResourceType type) =>
+            run.resources.TryGetValue(type, out float amount) ? amount : -1f;
+
+        [Test]
+        public void TheRun_HoldsTheWalletAsItStands()
+        {
+            var run = new RunContext();
+            run.resources[ResourceType.Wood] = 10f;   // a starting amount
+            resourceSystem.Initialize(run);
+
+            resourceSystem.AddHarvest(stoneSource, UnitType.Miner, 3f, Vector3.zero);
+            resourceSystem.AddResource(ResourceType.Wood, -4f);
+            resourceSystem.AddResource(ResourceType.Food, -5f);   // more than there is: the wallet stops at 0
+
+            Assert.That(Held(run, ResourceType.Stone), Is.EqualTo(resourceSystem.GetResource(ResourceType.Stone)).Within(1e-4f));
+            Assert.That(Held(run, ResourceType.Stone), Is.EqualTo(3f).Within(1e-4f), "a harvest");
+            Assert.That(Held(run, ResourceType.Wood), Is.EqualTo(6f).Within(1e-4f), "a spend");
+            Assert.That(Held(run, ResourceType.Food), Is.EqualTo(0f), "an overspend, clamped as the bar clamps it");
+        }
+
+        // The ReactiveValues outlive the run; the dictionary they write into must not.
+        [Test]
+        public void ANewRun_IsWritten_AndTheOldOneLeftAsItWas()
+        {
+            var old = new RunContext();
+            resourceSystem.Initialize(old);
+            resourceSystem.AddResource(ResourceType.Wood, 7f);
+
+            var fresh = new RunContext();
+            resourceSystem.Initialize(fresh);
+            resourceSystem.AddResource(ResourceType.Wood, 2f);
+
+            Assert.That(Held(fresh, ResourceType.Wood), Is.EqualTo(2f).Within(1e-4f));
+            Assert.That(Held(old, ResourceType.Wood), Is.EqualTo(7f).Within(1e-4f));
+        }
+    }
 }

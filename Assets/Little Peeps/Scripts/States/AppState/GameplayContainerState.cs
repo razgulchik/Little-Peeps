@@ -140,8 +140,8 @@ namespace LittlePeeps
 
         // Meta perks can owe the run perk picks at its start (StartPerkPickUpgradeDef).
         // Opened HERE, from normal play, rather than wherever a run is started: runs start in four places —
-        // the first run in GameBootstrap, Play on the meta screen, New Run on the main menu, the debug Restart
-        // Run — and this one check covers all of them, and any added later. Normal play only, by the rule the age advance follows
+        // the first run in GameBootstrap, Play on the meta screen, Play on the main menu after a progress reset,
+        // the debug Restart Run — and this one check covers all of them, and any added later. Normal play only, by the rule the age advance follows
         // too: the pick freezes the game and must not cut into another screen. Leaving normal play drops
         // whatever build tool was in hand (PlayingState.Exit).
         private void TryOpenStartPerkPick()

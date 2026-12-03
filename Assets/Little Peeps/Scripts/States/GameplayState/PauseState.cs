@@ -23,7 +23,6 @@ namespace LittlePeeps
         private readonly StateMachine gameplayFsm;
         private readonly PauseMenuUI ui;
         private readonly SettingsUI settings;
-        private readonly ConfirmDialog confirm;
 
         // The app FSM's way to the main menu, from GameBootstrap: this state lives in the gameplay FSM and
         // the menu is a state of the app FSM around it, built after it.
@@ -38,13 +37,11 @@ namespace LittlePeeps
         // from inside Enter would run this object's Exit before its Enter had returned.
         private bool leaveImmediately;
 
-        public PauseState(StateMachine gameplayFsm, PauseMenuUI ui, SettingsUI settings, ConfirmDialog confirm,
-                          Action toMainMenu)
+        public PauseState(StateMachine gameplayFsm, PauseMenuUI ui, SettingsUI settings, Action toMainMenu)
         {
             this.gameplayFsm = gameplayFsm;
             this.ui = ui;
             this.settings = settings;
-            this.confirm = confirm;
             this.toMainMenu = toMainMenu;
         }
 
@@ -71,7 +68,6 @@ namespace LittlePeeps
         // clears the gameplay FSM) — nothing of it stays up and no late click reaches it.
         public void Exit()
         {
-            if (confirm != null) confirm.Hide();
             if (settings != null) settings.Hide();
             if (ui != null) ui.Hide();
 
@@ -85,11 +81,10 @@ namespace LittlePeeps
             if (leaveImmediately) Resume();
         }
 
-        // The back key, one step at a time: the question, then the settings, then the pause itself.
+        // The back key, one step at a time: the settings, then the pause itself.
         public void Back()
         {
-            if (confirm != null && confirm.IsOpen) confirm.Cancel();
-            else if (settings != null && settings.IsOpen) settings.Close();
+            if (settings != null && settings.IsOpen) settings.Close();
             else Resume();
         }
 

@@ -9,10 +9,10 @@ using UnityEngine.UI;
 
 namespace LittlePeeps.Tests
 {
-    // The window's contract is ConfirmDialog's: the caller hears back exactly once, only after the window
-    // has let go of both callbacks, and a greyed Pay cannot be given at all. On top of that, the quota's
-    // layout — rows centred one by one, whole pixels — because a grid that left a short row hanging on the
-    // left is the obvious "simplification" to undo it.
+    // The window's contract: the caller hears back exactly once, only after the window has let go of both
+    // callbacks, and a greyed Pay cannot be given at all. On top of that, the quota's layout — rows centred
+    // one by one, whole pixels — because a grid that left a short row hanging on the left is the obvious
+    // "simplification" to undo it.
     //
     // The answers are given the way the player gives them: Pay's onClick, and a hold on Face the Wrath with
     // its hold time at zero (release confirms; Edit Mode never ticks the timer). Native Unity objects

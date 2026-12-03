@@ -9,7 +9,8 @@ namespace LittlePeeps.EditorTools
     // is per company and product, not per editor), so these also clear what a local build saved.
     //
     // Not while playing: the running game holds both in memory and writes them back — the profile on its next
-    // change, the run when Play stops. Reset Progress and New Run are the ways to do it from inside a game.
+    // change, the run when Play stops. From inside a game: Reset Progress (the profile and the run) and
+    // RunManager's Restart Run context menu (the run alone).
     public static class SaveMenu
     {
         private const string Root = "Little Peeps/Saves/";

@@ -103,8 +103,8 @@ namespace LittlePeeps
             }
         }
 
-        // One-shot, like ConfirmDialog's answers: the callback is dropped and the button locked BEFORE the
-        // call, so a double click cannot start two runs.
+        // One-shot: the callback is dropped and the button locked BEFORE the call, so a double click cannot
+        // start two runs.
         private void OnPlayClicked()
         {
             var play = onPlay;

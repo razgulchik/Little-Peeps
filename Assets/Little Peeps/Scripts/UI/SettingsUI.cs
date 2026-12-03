@@ -13,10 +13,10 @@ namespace LittlePeeps
     // button, so Back only closes. Reset Progress is a HOLD, like Face the Wrath: it cannot be taken back,
     // and the hold is its confirmation.
     //
-    // Its visibility is its own and NOT a row in UIVisibility, for ConfirmDialog's reason: it opens over
-    // two modes (the main menu and the pause), so "is it on screen" means "is it open", which no mode can
-    // say. The object must stay ACTIVE — the CanvasGroup is what hides it. It fades in (real time — the game
-    // is frozen under it) and closes at once, so it never overlaps the window it hands the screen back to.
+    // Its visibility is its own and NOT a row in UIVisibility: it opens over two modes (the main menu and
+    // the pause), so "is it on screen" means "is it open", which no mode can say. The object must stay
+    // ACTIVE — the CanvasGroup is what hides it. It fades in (real time — the game is frozen under it) and
+    // closes at once, so it never overlaps the window it hands the screen back to.
     [RequireComponent(typeof(CanvasGroup))]
     public class SettingsUI : MonoBehaviour
     {

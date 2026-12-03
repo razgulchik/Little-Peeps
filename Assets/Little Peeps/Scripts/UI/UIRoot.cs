@@ -44,9 +44,6 @@ namespace LittlePeeps
         [Tooltip("The settings, opened from the main menu and from the pause.")]
         [SerializeField] private SettingsUI settings;
 
-        [Tooltip("The one yes/no question on the Canvas — New Run and Quit ask through it.")]
-        [SerializeField] private ConfirmDialog confirmDialog;
-
         [Header("Age banner, played by AgeSequencer")]
         [Tooltip("The CanvasGroup holding the banner (AgeTransition), faded in around the title and out again.")]
         [SerializeField] private CanvasGroup ageBanner;
@@ -61,7 +58,6 @@ namespace LittlePeeps
         public MainMenuUI MainMenu => mainMenu;
         public PauseMenuUI PauseMenu => pauseMenu;
         public SettingsUI Settings => settings;
-        public ConfirmDialog ConfirmDialog => confirmDialog;
         public CanvasGroup AgeBanner => ageBanner;
         public TMP_Text AgeTitle => ageTitle;
 
@@ -97,10 +93,9 @@ namespace LittlePeeps
                 Debug.LogError("[UIRoot] Main Menu is not assigned — the game starts straight into the run, with " +
                                "no title screen.", this);
 
-            if (pauseMenu == null || settings == null || confirmDialog == null)
-                Debug.LogWarning("[UIRoot] Pause Menu, Settings or Confirm Dialog is not assigned — Esc does not " +
-                                 "pause, the settings do not open, or New Run and Quit go ahead without asking.",
-                                 this);
+            if (pauseMenu == null || settings == null)
+                Debug.LogWarning("[UIRoot] Pause Menu or Settings is not assigned — Esc does not pause, or the " +
+                                 "settings do not open.", this);
 
             if (ageBanner == null || ageTitle == null)
                 Debug.LogWarning("[UIRoot] Age Banner or Age Title is not assigned — ages change with no banner.",

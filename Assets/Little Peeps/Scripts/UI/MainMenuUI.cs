@@ -8,12 +8,16 @@ namespace LittlePeeps
     // this panel decides nothing, it only shows the buttons that apply:
     //
     //   - no run in progress: Play / Settings / Quit;
-    //   - a run in progress:  Continue / New Run / Settings / Quit.
+    //   - a run in progress:  Continue / Settings / Quit.
+    //
+    // No New Run: a run ends only through its offerings, and the next one starts from the meta screen — the
+    // game is one stream of runs, not islands to reroll. Reset Progress, in the settings, is the way back to
+    // a fresh start.
     //
     // Laid out around the island, which the menu sits over without covering: the title above it, the big
-    // button (Play, or Continue with New Run under it) below it, Settings and Quit as icons in the top-right
-    // corner. The buttons below the island sit in a Vertical Layout Group, so the ones put away leave no gap
-    // and Continue takes Play's place.
+    // button (Play or Continue) below it, Settings and Quit as icons in the top-right corner. Play and
+    // Continue sit in a Vertical Layout Group, so the one put away leaves no gap and Continue takes Play's
+    // place.
     //
     // Visibility is NOT this panel's job — UIVisibility shows it on UIMode.MainMenu — but the object must
     // stay ACTIVE, for PerkSelectionUI's reason: a panel authored inactive would run its Awake inside the
@@ -28,16 +32,14 @@ namespace LittlePeeps
         [Tooltip("Shown while there is no run to continue.")]
         [SerializeField] private Button playButton;
 
-        [Tooltip("Shown, with New Run, while a run waits under the menu.")]
+        [Tooltip("Shown in Play's place while a run waits under the menu.")]
         [SerializeField] private Button continueButton;
 
-        [SerializeField] private Button newRunButton;
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button quitButton;
 
         private Action onPlay;
         private Action onContinue;
-        private Action onNewRun;
         private Action onSettings;
         private Action onQuit;
 
@@ -45,7 +47,6 @@ namespace LittlePeeps
         {
             if (playButton != null) playButton.onClick.AddListener(Play);
             if (continueButton != null) continueButton.onClick.AddListener(Continue);
-            if (newRunButton != null) newRunButton.onClick.AddListener(NewRun);
             if (settingsButton != null) settingsButton.onClick.AddListener(Settings);
             if (quitButton != null) quitButton.onClick.AddListener(Quit);
         }
@@ -54,7 +55,6 @@ namespace LittlePeeps
         {
             if (playButton != null) playButton.onClick.RemoveListener(Play);
             if (continueButton != null) continueButton.onClick.RemoveListener(Continue);
-            if (newRunButton != null) newRunButton.onClick.RemoveListener(NewRun);
             if (settingsButton != null) settingsButton.onClick.RemoveListener(Settings);
             if (quitButton != null) quitButton.onClick.RemoveListener(Quit);
         }
@@ -63,20 +63,18 @@ namespace LittlePeeps
         // into the game, and a missing Play is a game nobody can start.
         private void Start()
         {
-            if (controls == null || playButton == null || continueButton == null || newRunButton == null ||
-                settingsButton == null || quitButton == null)
+            if (controls == null || playButton == null || continueButton == null || settingsButton == null ||
+                quitButton == null)
                 Debug.LogError($"[MainMenuUI] '{name}' is missing its controls or one of its buttons — the main menu " +
                                "may offer no way into the game.", this);
         }
 
         // Called by MainMenuState after it has announced the mode, so the screen is already up: this owns
         // which buttons it shows and where their clicks go, not whether it is on screen.
-        public void Show(bool runInProgress, Action onPlay, Action onContinue, Action onNewRun, Action onSettings,
-                         Action onQuit)
+        public void Show(bool runInProgress, Action onPlay, Action onContinue, Action onSettings, Action onQuit)
         {
             this.onPlay = onPlay;
             this.onContinue = onContinue;
-            this.onNewRun = onNewRun;
             this.onSettings = onSettings;
             this.onQuit = onQuit;
 
@@ -89,7 +87,6 @@ namespace LittlePeeps
         {
             onPlay = null;
             onContinue = null;
-            onNewRun = null;
             onSettings = null;
             onQuit = null;
         }
@@ -98,7 +95,6 @@ namespace LittlePeeps
         {
             if (playButton != null) playButton.gameObject.SetActive(!inProgress);
             if (continueButton != null) continueButton.gameObject.SetActive(inProgress);
-            if (newRunButton != null) newRunButton.gameObject.SetActive(inProgress);
         }
 
         public void SetPanelShown(bool shown)
@@ -108,7 +104,6 @@ namespace LittlePeeps
 
         private void Play() => onPlay?.Invoke();
         private void Continue() => onContinue?.Invoke();
-        private void NewRun() => onNewRun?.Invoke();
         private void Settings() => onSettings?.Invoke();
         private void Quit() => onQuit?.Invoke();
     }

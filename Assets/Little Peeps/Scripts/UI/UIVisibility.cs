@@ -24,6 +24,10 @@ namespace LittlePeeps
     // One switch besides the mode: the player can hide the build panel (BuildPanelShownEvent). A row marked
     // to follow it is visible only while its mode says so AND the panel is shown — still this table's row,
     // so the group keeps one owner instead of a button writing over what the mode just set.
+    //
+    // ONE OWNER per group. A group with a row here is set by this table and nobody else; a window that is
+    // not a mode's business (SettingsUI, open over two modes) owns its own group and has no row. Two owners
+    // would overwrite each other, and the last writer would win without a word.
     [DisallowMultipleComponent]
     public class UIVisibility : MonoBehaviour
     {
@@ -128,21 +132,5 @@ namespace LittlePeeps
             }
         }
 
-        // The show/hide triple, in one place. blocksRaycasts matters as much as alpha — an invisible panel
-        // that still swallows clicks leaves a dead rectangle over the island.
-        //
-        // Public for the few groups that are NOT a mode's business and so have no row in the table: a
-        // question waiting for an answer (ConfirmDialog) can come up over any mode. Each of those sets only
-        // its OWN group. A group that
-        // has a row here is set by this table and nobody else — two owners would overwrite each other,
-        // and the last writer would win without a word.
-        public static void Set(CanvasGroup group, bool visible)
-        {
-            if (group == null) return;
-
-            group.alpha = visible ? 1f : 0f;
-            group.interactable = visible;
-            group.blocksRaycasts = visible;
-        }
     }
 }

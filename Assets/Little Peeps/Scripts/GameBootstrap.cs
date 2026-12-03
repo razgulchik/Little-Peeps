@@ -163,7 +163,6 @@ namespace LittlePeeps
             MainMenuUI mainMenuScreen = uiRoot != null ? uiRoot.MainMenu : null;
             PauseMenuUI pauseScreen = uiRoot != null ? uiRoot.PauseMenu : null;
             SettingsUI settingsWindow = uiRoot != null ? uiRoot.Settings : null;
-            ConfirmDialog confirmDialog = uiRoot != null ? uiRoot.ConfirmDialog : null;
 
             // 5. App FSM. Boot is synchronous for now, so we enter Boot and advance straight to the
             //    main menu (when async loading lands, BootState.Tick will own this transition).
@@ -185,7 +184,7 @@ namespace LittlePeeps
             //    last because it enters them — so the pause reaches it through the variable, filled in below
             //    before anything can be clicked.
             MainMenuState mainMenuState = null;
-            var pauseState = new PauseState(gameplayFsm, pauseScreen, settingsWindow, confirmDialog, () =>
+            var pauseState = new PauseState(gameplayFsm, pauseScreen, settingsWindow, () =>
             {
                 saveSystem.WriteRun();
                 appStateMachine.ChangeState(mainMenuState);
@@ -205,7 +204,7 @@ namespace LittlePeeps
                                                        metaUpgradesState);
 
             mainMenuState = new MainMenuState(appStateMachine, gameplayState, runManager, prestigeSystem, saveSystem,
-                                              mainMenuScreen, settingsWindow, confirmDialog, runRestored);
+                                              mainMenuScreen, settingsWindow, runRestored);
             appStateMachine.ChangeState(mainMenuState);
         }
 

@@ -10,14 +10,14 @@ namespace LittlePeeps
     // — over what the gods want, every resource red while the stock is short of it. OfferingEndState asks
     // through Show and acts on the answer; this owns the CONTENT and the clicks, nothing else.
     //
-    // A screen, not ConfirmDialog: a question with content of its own (icons, amounts) is a screen. So its
-    // visibility is a row in UIVisibility (OfferingEnd) like every screen's, and the object must stay
-    // ACTIVE for PerkSelectionUI's reason — the CanvasGroup is what hides it. Its backdrop swallows the
-    // clicks meant for the world underneath.
+    // A screen: a question with content of its own (icons, amounts). So its visibility is a row in
+    // UIVisibility (OfferingEnd) like every screen's, and the object must stay ACTIVE for PerkSelectionUI's
+    // reason — the CanvasGroup is what hides it. Its backdrop swallows the clicks meant for the world
+    // underneath.
     //
-    // The answers keep ConfirmDialog's contract: exactly one call, made after the window has let go of both
-    // callbacks, so a double click, or both buttons in the same frame, counts once, and a late click after
-    // Hide reaches nobody.
+    // The answers are one-shot: exactly one call, made after the window has let go of both callbacks, so a
+    // double click, or both buttons in the same frame, counts once, and a late click after Hide reaches
+    // nobody.
     //
     // The quota is laid out here, in whole pixels: rows of `perRow` units, each row centred on its own, the
     // block centred in the cost area. A grid would leave a short last row hanging on the left.
@@ -144,8 +144,9 @@ namespace LittlePeeps
 
         private void OnWrath() => Answer(onWrath);
 
-        // Close FIRST, then call — ConfirmDialog.Answer's reasoning: the callback is the caller's continuation
-        // and is free to leave its state, whose Exit calls Hide.
+        // Close FIRST, then call. The callback is the caller's continuation and is free to leave its state,
+        // whose Exit calls Hide: closing afterwards would be pointless then. It is also what makes an answer
+        // one-shot — Hide has dropped both callbacks before either runs.
         private void Answer(Action choice)
         {
             if (!IsOpen) return;

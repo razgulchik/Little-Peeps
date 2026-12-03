@@ -11,7 +11,7 @@ namespace LittlePeeps
     // stops taking them at once, so a fading panel never swallows or loses a click it should not.
     //
     // Owned by whoever owns the group — a UIVisibility row, or a window that sets its own visibility — and by
-    // nobody else, for the rule UIVisibility.Set states: two owners overwrite each other.
+    // nobody else, for the rule UIVisibility states: two owners overwrite each other.
     public sealed class CanvasGroupFader
     {
         private readonly CanvasGroup group;

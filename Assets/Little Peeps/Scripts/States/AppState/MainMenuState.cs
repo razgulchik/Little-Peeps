@@ -6,16 +6,16 @@ namespace LittlePeeps
     // Main Menu comes back to it with the run kept.
     //
     //   - No run to continue:                       Play / Settings / Quit.
-    //   - A run left in the middle, or saved last time: Continue / New Run / Settings / Quit.
+    //   - A run left in the middle, or saved last time: Continue / Settings / Quit.
     //
     // The run under the menu is a real one: GameBootstrap builds it in Awake — the saved one, or a fresh
-    // island — so Play and Continue just go into it. A run is replaced here only when it has to be — New Run,
-    // or Play after a progress reset, since that run was built with the perks the reset took away.
+    // island — so Play and Continue just go into it. There is no New Run: runs follow one another through the
+    // offerings and the meta screen, and the menu never throws one away. A run is replaced here only by Play
+    // after a progress reset, since that run was built with the perks the reset took away.
     //
     // A saved run is a bookmark (RunFile): Continue takes it out (the file is deleted, the run goes on in
-    // memory), and leaving the game writes it again. So Quit loses nothing and does not ask; New Run, which
-    // throws the run away, still does. The meta screen is not reached from here: it is a gameplay state after
-    // a prestige (MetaUpgradesState).
+    // memory), and leaving the game writes it again. So Quit loses nothing and does not ask. The meta screen
+    // is not reached from here: it is a gameplay state after a prestige (MetaUpgradesState).
     public class MainMenuState : IState
     {
         private readonly StateMachine appFsm;
@@ -25,7 +25,6 @@ namespace LittlePeeps
         private readonly SaveSystem saveSystem;
         private readonly MainMenuUI ui;
         private readonly SettingsUI settings;
-        private readonly ConfirmDialog confirm;
 
         // Whether the player has been into the run under the menu, i.e. there is one to continue.
         private bool runEntered;
@@ -46,7 +45,7 @@ namespace LittlePeeps
         // `runRestored`: the run under the menu is the one saved last time, so it is offered to continue.
         public MainMenuState(StateMachine appFsm, IState gameplay, RunManager runManager,
                              PrestigeSystem prestigeSystem, SaveSystem saveSystem, MainMenuUI ui, SettingsUI settings,
-                             ConfirmDialog confirm, bool runRestored = false)
+                             bool runRestored = false)
         {
             this.appFsm = appFsm;
             this.gameplay = gameplay;
@@ -55,7 +54,6 @@ namespace LittlePeeps
             this.saveSystem = saveSystem;
             this.ui = ui;
             this.settings = settings;
-            this.confirm = confirm;
             runEntered = runRestored;
         }
 
@@ -77,14 +75,13 @@ namespace LittlePeeps
             GameTime.Freeze();
             EventBus<UIModeChangedEvent>.Publish(new UIModeChangedEvent { Mode = UIMode.MainMenu });
             EventBus<BackRequestedEvent>.Subscribe(OnBackRequested);
-            ui.Show(runEntered, Play, Continue, NewRun, OpenSettings, Quit);
+            ui.Show(runEntered, Play, Continue, OpenSettings, Quit);
         }
 
         public void Exit()
         {
             EventBus<BackRequestedEvent>.Unsubscribe(OnBackRequested);
 
-            if (confirm != null) confirm.Hide();
             if (settings != null) settings.Hide();
             if (ui != null) ui.Hide();
 
@@ -97,11 +94,10 @@ namespace LittlePeeps
             if (leaveImmediately) EnterGame(rebuild: !runFresh);
         }
 
-        // The back key: the question, then the settings. The menu itself has nothing to go back to.
+        // The back key closes the settings. The menu itself has nothing to go back to.
         private void OnBackRequested(BackRequestedEvent _)
         {
-            if (confirm != null && confirm.IsOpen) confirm.Cancel();
-            else if (settings != null && settings.IsOpen) settings.Close();
+            if (settings != null && settings.IsOpen) settings.Close();
         }
 
         private void Play() => EnterGame(rebuild: !runFresh);
@@ -111,13 +107,6 @@ namespace LittlePeeps
         {
             if (saveSystem != null) saveSystem.ConsumeRun();
             EnterGame(rebuild: false);
-        }
-
-        private void NewRun()
-        {
-            if (confirm == null || !confirm.Show("Start a new run? This one won't be cashed in.",
-                                                 () => EnterGame(rebuild: true), null, "New Run", "Cancel"))
-                EnterGame(rebuild: true);
         }
 
         // Into the game FIRST, then replace the run from there — the order the meta screen's Play has always

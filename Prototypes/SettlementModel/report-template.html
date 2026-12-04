@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Little Peeps · Settlement model</title>
+<style>
+  :root{color-scheme:light dark;--text:light-dark(#162a21,#e0e9e2);--soft:light-dark(#475a50,#b3c4b8);--line:light-dark(#d5dfd8,#34493c);--bg:light-dark(#fbfcf8,#14221a);--accent:light-dark(#246447,#92d5ac)}
+  *{box-sizing:border-box}body{margin:0 auto;padding:26px clamp(14px,4vw,60px) 50px;max-width:1440px;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}h1,h2{line-height:1.15;letter-spacing:-.025em}h1{margin:12px 0}h2{margin:30px 0 10px;font-size:1.25rem}p{max-width:88ch;margin:8px 0;color:var(--soft)}a{color:var(--accent)}.controls{display:flex;flex-wrap:wrap;gap:16px;margin:24px 0 12px}label{display:grid;gap:3px;color:var(--soft);font-size:.9rem}select{font:inherit;color:var(--text);padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:var(--bg)}.scroll{overflow-x:auto}table{border-collapse:collapse;margin:8px 0;width:100%;font-variant-numeric:tabular-nums;font-size:.9rem}th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}thead th{font-weight:650;color:var(--soft)}.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:25px}.downloads{margin-top:22px}summary{cursor:pointer;font-weight:600}details{margin-top:20px}caption{text-align:left;color:var(--soft)}small{font-variant-numeric:tabular-nums}
+</style>
+<main>
+<h1>What gets built by each age?</h1>
+<p id="intro"></p>
+<div class="controls">
+  <label>Player style<select id="group"></select></label>
+  <label>Counts across ages<select id="metric"><option value="mean">Standing at end</option><option value="start">Standing on entry</option><option value="added">Bought during age</option><option value="sold">Sold during age</option></select></label>
+  <label>Building group<select id="category"><option>Homes and crops</option><option>Workshops and livestock</option><option>Profession racks</option><option>Routing</option></select></label>
+</div>
+<div class="scroll"><table id="ages"></table></div>
+<p>Free dry land excludes natural obstacles, water, and the starter buildings. “Paid cells” counts all occupied dry construction cells at age end. Houses in the tables are paid copies. Add one for the starter House. Fences occupy edges and Bridges span water.</p>
+<div class="split">
+<section><h2>How much does a town vary?</h2>
+<label>Age to inspect<select id="age"></select></label>
+<div class="scroll"><table id="spread"></table></div></section>
+<section><h2>Fields before the first workshop</h2>
+<p>Among towns that bought each workshop, these are the crops already standing immediately before its purchase. Percentiles describe modeled towns.</p>
+<div class="scroll"><table id="first"></table></div>
+<h2>Construction and age spending</h2><p id="funds"></p>
+<details><summary>Compare cumulative spending across all ages</summary>
+<div class="scroll"><table id="spending"></table></div></details>
+<h2>How purchases were chosen</h2>
+<p>Each town starts with the real starter House, Pier and wallet. Workers earn the currencies needed for construction and age upgrades. The town compares the extra production of each legal purchase, the price of its next copy, its footprint, and how long it would have to save. Players can plant inexpensive fields while saving a different currency. Professions draw from the same pool of residents.</p>
+<p>The three styles use different payback horizons and propensities to extend a productive field. Their frequencies and worker contact rates are assumptions. Field crossings, harvesting, travel and downtime use estimated rates. The model reserves some income for offerings. Age-by-age counts are conditional forecasts for towns that reach an age and fill the target. Timed offering survival and prestige progression are outside this forecast.</p>
+<p id="perk"></p>
+<p><a href="MODEL_README">Assumptions and reproduction</a></p></section>
+</div>
+<p class="downloads"><a href="building-counts.csv">Every building and age (CSV)</a> &nbsp; <a href="age-totals.csv">Land and spending (CSV)</a> &nbsp; MODEL_EXAMPLE_LINK</p>
+</main>
+<script id="report" type="application/json">MODEL_REPORT_DATA</script>
+<script>
+const data=JSON.parse(document.querySelector('#report').textContent);
+const el=id=>document.getElementById(id),labels=['Food','Wood','Stone','Metal','Coins'];
+const cats={
+  'Homes and crops':['House','Wheat','Bamboo','RicePaddy','Quarry'],
+  'Workshops and livestock':['Market','GooseCoop','Mill','Sawmill','Bloomery','Smithy','Stable','Sluice','Tavern'],
+  'Profession racks':data.keys.filter(k=>k.startsWith('Rack_')),Routing:['Fence','Bridge']};
+function option(select,text,value=text){const o=document.createElement('option');o.textContent=text;o.value=value;select.add(o);}
+data.groups.forEach(g=>option(el('group'),g));
+for(let a=1;a<=20;a++) option(el('age'),String(a));
+el('age').value='4';
+const fmt=n=>n===null?'—':n.toLocaleString('en',{minimumFractionDigits:1,maximumFractionDigits:1});
+const pct=n=>(100*n).toFixed(1)+'%';
+function table(id,head,rows) {
+  const t=el(id); t.replaceChildren();const tr=t.createTHead().insertRow();
+  head.forEach(h=>{const th=document.createElement('th');th.scope='col';th.textContent=h;tr.append(th);});
+  const b=t.createTBody();
+  rows.forEach(row=>{const tr=b.insertRow();row.forEach((v,i)=>{const cell=i?tr.insertCell():document.createElement('th');if(!i){cell.scope='row';tr.append(cell);}cell.textContent=v;});});
+}
+function draw() {
+  const g=el('group').value, ages=data.summaries[g], k=cats[el('category').value], m=el('metric').value, s=ages[+el('age').value-1];
+  table('ages',['Age','Free dry cells','Paid cells','Occupied',...k.map(x=>data.display[x])],
+    ages.map(a=>[a.age,fmt(a.free),fmt(a.used),pct(a.occ),...k.map(x=>fmt(a.buildings[x][m]))]));
+  table('spread',['Building','Mean','P10','Median','P90','Own ≥1','Mean spend to date'],data.keys.map(k=>{
+    const b=s.buildings[k];return [data.display[k],fmt(b.mean),b.lo,b.median,b.hi,pct(b.owned),fmt(b.spend)];}));
+  table('first',['Workshop','Buyers','Median age','Crop','P10','Median','P90'],['Mill','Sawmill'].map(k=>{
+    const f=data.firsts[g][k];return [k,f.buyers+' / '+f.runs,f.age[2],k==='Mill'?'Wheat':'Bamboo',f.fields[1],f.fields[2],f.fields[3]];}));
+  el('funds').textContent='By the end of age '+s.age+', construction averages '+fmt(s.budget)+' resource units after sale refunds. Entering this age costs '+fmt(s.agePaid)+' cumulatively. Construction spending averages '+s.capital.map((v,i)=>fmt(v)+' '+labels[i]).join(', ')+'. The combined total counts each resource at 1:1.';
+  table('spending',['Age','Buildings','Age fees','Buildings / age fees'],ages.map(a=>
+    [a.age,fmt(a.budget),fmt(a.agePaid),a.agePaid?(a.budget/a.agePaid).toFixed(2)+'×':'—']));
+  el('perk').textContent=data.drafts?'One common three-card draft every two expansions is assumed, beginning at II or III. The catalogue controls eligibility and the simulated player selects one offered card. At this age '+pct(s.rice)+' of this cohort has unlocked Rice Paddy.':'This sensitivity run disables optional perk drafts.';
+}
+const equal=data.weights.every(x=>x===data.weights[0]);
+const mix=equal?'three equally weighted player styles':data.groups.slice(1).map((g,i)=>g+' '+pct(data.weights[i]/data.weights.reduce((a,b)=>a+b))).join(', ');
+el('intro').textContent=data.count+' seeded islands × three player styles. The combined estimate uses '+mix+'. Each town aims to occupy '+data.fill+'% of its free dry land, rounded to the nearest cell.';
+for(const id of ['group','metric','category','age']) el(id).addEventListener('change',draw);
+draw();
+</script>
+</html>

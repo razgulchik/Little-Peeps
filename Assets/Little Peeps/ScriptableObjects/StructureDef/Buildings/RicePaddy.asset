@@ -37,6 +37,6 @@ MonoBehaviour:
   needsWaterSide: 0
   border: 0
   maxCount: 0
-  costStepFlat: 80
-  costStepPercent: 1
+  costStepFlat: 11
+  costStepPercent: 0.14
   exponentialCostGrowth: 0

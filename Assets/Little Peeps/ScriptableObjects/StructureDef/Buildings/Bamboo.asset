@@ -23,7 +23,7 @@ MonoBehaviour:
     cells: 
   cost:
   - resourceType: 0
-    amount: 4
+    amount: 2
   requiredAge: 1
   allowedTerrain: 00000000
   sellRefundPercent: 0.5
@@ -33,6 +33,6 @@ MonoBehaviour:
   animalsAvoid: 0
   border: 0
   maxCount: 0
-  costStepFlat: 1
-  costStepPercent: 1.25
-  exponentialCostGrowth: 1
+  costStepFlat: 0.5
+  costStepPercent: 0.12
+  exponentialCostGrowth: 0

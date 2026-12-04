@@ -33,6 +33,6 @@ MonoBehaviour:
   animalsAvoid: 0
   border: 0
   maxCount: 0
-  costStepFlat: 8
-  costStepPercent: 1
-  exponentialCostGrowth: 1
+  costStepFlat: 3.5
+  costStepPercent: 0.16
+  exponentialCostGrowth: 0

@@ -34,5 +34,5 @@ MonoBehaviour:
   border: 0
   maxCount: 0
   costStepFlat: 1
-  costStepPercent: 0
-  exponentialCostGrowth: 0
+  costStepPercent: 1.25
+  exponentialCostGrowth: 1

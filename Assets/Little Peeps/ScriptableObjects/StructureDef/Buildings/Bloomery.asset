@@ -40,6 +40,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 38dd3e8dcf19226de235374c68f5224c, type: 2}
   border: 0
   maxCount: 0
-  costStepFlat: 3
-  costStepPercent: 0
+  costStepFlat: 80
+  costStepPercent: 1
   exponentialCostGrowth: 0

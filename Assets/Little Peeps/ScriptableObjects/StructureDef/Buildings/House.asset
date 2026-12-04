@@ -23,7 +23,7 @@ MonoBehaviour:
     cells: 
   cost:
   - resourceType: 0
-    amount: 6
+    amount: 2
   requiredAge: 1
   lockedUntilPerk: 0
   allowedTerrain: 000000000100000002000000
@@ -36,6 +36,6 @@ MonoBehaviour:
   needsWaterSide: 0
   border: 0
   maxCount: 0
-  costStepFlat: 3
-  costStepPercent: 0
-  exponentialCostGrowth: 0
+  costStepFlat: 2
+  costStepPercent: 1.25
+  exponentialCostGrowth: 1

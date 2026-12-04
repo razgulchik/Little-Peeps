@@ -179,9 +179,12 @@ namespace LittlePeeps
             // A visual drawn as a SortingGroup (a house: its insides, light and walls in layers) keeps its layers in
             // order inside the group and sorts against the island as one piece, from the group's spot. The copies
             // below keep the layers' orders, so the blueprint takes a group like it, on the same spot — or those
-            // orders would count against the whole island.
-            var group = copy.GetComponentInChildren<UnityEngine.Rendering.SortingGroup>(true);
-            if (group != null && group.enabled)
+            // orders would count against the whole island. A visual with one root per spot (a watermill) has a
+            // group on each root, on that root's spot: the shown one is the blueprint's.
+            UnityEngine.Rendering.SortingGroup group = null;
+            foreach (var g in copy.GetComponentsInChildren<UnityEngine.Rendering.SortingGroup>(true))
+                if (g.enabled && ShownWithin(g.transform, copy.transform)) { group = g; break; }
+            if (group != null)
             {
                 root.position = group.transform.position;
                 var mirror = root.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>();

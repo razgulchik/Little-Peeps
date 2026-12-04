@@ -480,6 +480,7 @@ namespace LittlePeeps.EditorTools
             StatId.ShootRadius => "Shoot radius",
             StatId.YieldPerStructure => "Yield per building",
             StatId.AdditionalResourcePerHit => "Extra per building hit",
+            StatId.ResourcePerLaunch => "Paid per peep leaving",
             StatId.OfferingRefund => "Offering refund",
             StatId.ExpansionDelivery => "Delivery per expansion",
             _ => ObjectNames.NicifyVariableName(id.ToString()),
@@ -518,6 +519,7 @@ namespace LittlePeeps.EditorTools
                 StatId.AdditionalResourcePerHit => "Resource a working hit on the building pays ON TOP of whatever it pays already. On a building that pays something itself (rock, sawmill) only on a hit it paid; a house or a fence, which pay nothing, on every working hit. Base is 0: author Flat for the amount; a percent only scales that flat. Not paid when the hit is refused (overheated forge, spent market visit) or by a construction site. Structure empty = every building.",
                 StatId.OfferingRefund => "Share of the resource paid in an offering that comes back to the stock right after it: Percent 0.2 = 20% of the Food offered. PERCENT ONLY - a Flat value does nothing. Capped at 100%.",
                 StatId.ExpansionDelivery => "Resource every expansion (age bought, or a free one) puts in the stock. Base is 0: author Flat for the amount; a percent only scales that flat. Only expansions after the modifier lands deliver.",
+                StatId.ResourcePerLaunch => "Resource the building pays each time it sends a rested unit back out (a house or a tent), once per launch - never on a hit, so a unit bouncing against the house earns nothing. A house sealed in on every side launches nobody and pays nothing. Base is 0: author Flat for the amount; a percent only scales that flat. Structure empty = every building that sends units out.",
                 _ => "",
             };
 

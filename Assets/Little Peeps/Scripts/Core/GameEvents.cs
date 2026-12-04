@@ -16,7 +16,7 @@ namespace LittlePeeps
     // Key visuals on `Source` FIRST, then on `Type`: Wheat and Boar are both Food, so the def may bring a
     // look of its own, and only where it brings none is the resource's own used (ResourceIconSet).
     // `Source` is null for a gain that comes from no source — a resource a building pays on top
-    // (AdditionalResourcePerHit) — which then has only the resource's look.
+    // (AdditionalResourcePerHit, ResourcePerLaunch) — which then has only the resource's look.
     //
     // `Amount` is what actually reached the wallet, after the yield and production modifiers — the
     // number that floats up must be the number the player got.

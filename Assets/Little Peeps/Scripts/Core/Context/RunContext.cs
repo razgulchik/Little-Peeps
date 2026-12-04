@@ -141,6 +141,10 @@ namespace LittlePeeps
         // stat sheet: replaying the chosen perks restores it.
         public HashSet<StructureDef> unlockedStructures = new();
 
+        // Resource sources a perk has opened this run (UnlockSourcePerkDef), read by ResourceSource for the
+        // defs marked lockedUntilPerk — berries on fences. Derived from perksChosen like the set above.
+        public HashSet<ResourceSourceDef> unlockedSources = new();
+
         // Everything PRODUCED this run, per type, as credited by ResourceSystem.AddHarvest — the single
         // production gateway. Spends and sell refunds go through AddResource and never land here, so the
         // prestige payout built on this ledger cannot be farmed by cycling build → sell → build.

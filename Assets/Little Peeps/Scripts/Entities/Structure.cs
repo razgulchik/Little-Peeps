@@ -7,10 +7,14 @@ namespace LittlePeeps
     // Spawner structures add a Spawner component; resource structures (Tree/Wheat/Forge/Church) add
     // a ResourceSource component.
     //
-    // Every building also pays, without a line in any prefab, the extra resource a perk makes it pay on a
-    // working hit (AdditionalResourcePerHit — "houses pay 0.1 coin a hit"): PayExtra says what. WHEN is
-    // CollisionTarget.Work's rule — after the gates, and on a building with a payer of its own (a rock, the
-    // sawmill) only on a hit that payer worked; a house or a fence, with none, pays it on every working hit.
+    // Every building also pays, without a line in any prefab, what a perk makes it pay on top:
+    //   - on a working hit (AdditionalResourcePerHit — Free Samples, "the market pays a food a hit"): PayExtra
+    //     says what. WHEN is CollisionTarget.Work's rule — after the gates, and on a building with a payer of
+    //     its own (a rock, the sawmill) only on a hit that payer worked; a house or a fence, with none, pays it
+    //     on every working hit;
+    //   - for a rested unit it sends back out (ResourcePerLaunch — Taxes, "a coin for every resident who goes
+    //     out to work"): PayOnLaunch, which the Spawner calls on a launch. Not on a hit, so a unit bouncing
+    //     against a house again and again earns it nothing.
     // A building no modifier names pays nothing and stays the plain wall it was. Only a building
     // StructureSystem has put up is given the ResourceSystem: a construction site is a Structure too, and it
     // pays nothing extra until it stands.
@@ -18,9 +22,10 @@ namespace LittlePeeps
     {
         public StructureDef def;
 
-        [Tooltip("Where the tax leaves from — the extra resource a perk makes this building pay on a hit: its " +
-                 "pickup effect and floating number. Empty = this transform. Apart from a ResourceSource's own " +
-                 "fx anchor: that one belongs to what the source yields, this one to the tax alone.")]
+        [Tooltip("Where the tax leaves from — what a perk makes this building pay on top, on a hit or for a unit " +
+                 "it sends out: its pickup effect and floating number. Empty = this transform. Apart from a " +
+                 "ResourceSource's own fx anchor: that one belongs to what the source yields, this one to the " +
+                 "tax alone.")]
         [SerializeField] private Transform taxFxAnchor;
 
         private static readonly ResourceType[] ResourceTypes =
@@ -38,37 +43,44 @@ namespace LittlePeeps
             get
             {
                 for (int i = 0; i < ResourceTypes.Length; i++)
-                    if (ExtraPerHit(ResourceTypes[i]) > 0f) return true;
+                    if (Amount(StatId.AdditionalResourcePerHit, ResourceTypes[i]) > 0f) return true;
                 return false;
             }
         }
 
-        // Every resource the run's modifiers name for this building, through the production gateway like any
-        // harvest. Out of the tax anchor, or the building's root without one — the same default a source
-        // without an fx anchor uses.
         protected override HitOutcome PayExtra(Unit unit)
-        {
-            if (unit == null) return HitOutcome.None;
+            => Pay(StatId.AdditionalResourcePerHit, unit) ? HitOutcome.Worked : HitOutcome.None;
 
-            var outcome = HitOutcome.None;
+        // The Spawner has just sent `unit` back out, rested. No outcome: a launch is not a hit, and nothing shows
+        // it but the pickup effect.
+        public void PayOnLaunch(Unit unit) => Pay(StatId.ResourcePerLaunch, unit);
+
+        // Every resource the run's modifiers name for this building under `stat`, through the production gateway
+        // like any harvest. Out of the tax anchor, or the building's root without one — the same default a source
+        // without an fx anchor uses. True = something was paid.
+        private bool Pay(StatId stat, Unit unit)
+        {
+            if (unit == null) return false;
+
+            bool paid = false;
             Vector3 origin = taxFxAnchor != null ? taxFxAnchor.position : transform.position;
             for (int i = 0; i < ResourceTypes.Length; i++)
             {
-                float amount = ExtraPerHit(ResourceTypes[i]);
+                float amount = Amount(stat, ResourceTypes[i]);
                 if (amount <= 0f) continue;
 
                 resourceSystem.AddHarvest(ResourceTypes[i], unit.Type, amount, origin);
-                outcome = HitOutcome.Worked;
+                paid = true;
             }
-            return outcome;
+            return paid;
         }
 
-        // The base is 0: nothing extra until a modifier adds a flat amount. Read at the point of use, so a
-        // perk taken mid-run reaches every building already standing.
-        private float ExtraPerHit(ResourceType type)
+        // The base is 0: nothing until a modifier adds a flat amount. Read at the point of use, so a perk taken
+        // mid-run reaches every building already standing.
+        private float Amount(StatId stat, ResourceType type)
         {
             var stats = resourceSystem != null ? resourceSystem.Stats : null;
-            return stats != null ? stats.Apply(0f, StatId.AdditionalResourcePerHit, res: type, structure: def) : 0f;
+            return stats != null ? stats.Apply(0f, stat, res: type, structure: def) : 0f;
         }
 
         // Debug: fell or regrow every source of this structure at once — all the trees of a forest cell, when

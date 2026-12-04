@@ -91,6 +91,10 @@ namespace LittlePeeps
         public int y;
         public bool horizontal;
         public bool site;
+
+        // As StructureSave.states: the berries a perk grew on it, picked or not. A file from before reads as
+        // empty — the fence keeps its fresh state.
+        public List<StateSave> states = new();
     }
 
     [Serializable]

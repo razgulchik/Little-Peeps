@@ -54,6 +54,7 @@ namespace LittlePeeps
         }
 
         private Collider2D structureCollider;
+        private Structure structure;   // pays the tax on a launch (Structure.PayOnLaunch)
         private List<Slot> slots;   // null until Warmup runs
         private bool registered;
 
@@ -69,6 +70,7 @@ namespace LittlePeeps
         private void Awake()
         {
             structureCollider = GetComponentInChildren<Collider2D>();
+            structure = GetComponent<Structure>();
         }
 
         // Optional runtime injection (StructureSystem calls this when placing a structure at runtime).
@@ -323,6 +325,11 @@ namespace LittlePeeps
             unit.transform.position = point;
             unit.Launch(dir, launchSpeedMultiplier, launchBoostDuration);
             unit.MakeSound(exitSound);
+
+            // The tax, if a perk sets one (Taxes): on the way out, once per launch — so a house pays as often as
+            // its slots turn over, and a unit stuck bouncing against it pays nothing. A sealed-in house (above)
+            // launches nobody and pays nothing.
+            if (structure != null) structure.PayOnLaunch(unit);
 
             FreeSlot(slot);
         }

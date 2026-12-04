@@ -188,14 +188,16 @@ namespace LittlePeeps
             foreach (var fence in run.fences.Values)
             {
                 if (fence?.Def == null || string.IsNullOrEmpty(fence.Def.id)) continue;
-                save.fences.Add(new FenceSave
+                var fenceSave = new FenceSave
                 {
                     id = fence.Def.id,
                     x = fence.Edge.anchor.x,
                     y = fence.Edge.anchor.y,
                     horizontal = fence.Edge.horizontal,
                     site = fence.UnderConstruction,
-                });
+                };
+                SaveStates(fence.RuntimeObject, fence.UnderConstruction, fenceSave.states);
+                save.fences.Add(fenceSave);
             }
 
             AddAmounts(run.resources, save.resources);
@@ -272,8 +274,11 @@ namespace LittlePeeps
             {
                 var def = FindStructure(f.id);
                 if (def == null) { missing.Add($"structure '{f.id}'"); continue; }
-                if (!structureSystem.RestoreEdgeStructure(def, new Edge(new Vector2Int(f.x, f.y), f.horizontal), f.site))
+                var fence = structureSystem.RestoreEdgeStructure(def, new Edge(new Vector2Int(f.x, f.y), f.horizontal), f.site);
+                if (fence == null)
                     missing.Add($"'{f.id}' on the edge at ({f.x}, {f.y}) — the edge no longer takes it");
+                else if (!f.site && f.states.Count > 0)
+                    LoadStates(fence.RuntimeObject, f.states, $"'{f.id}' on the edge at ({f.x}, {f.y})", missing);
             }
 
             if (missing.Count > 0)
@@ -332,33 +337,35 @@ namespace LittlePeeps
                 return;
             }
 
-            if (!s.site && s.states.Count > 0) LoadStates(instance, s, missing);
+            if (!s.site && s.states.Count > 0) LoadStates(instance.RuntimeObject, s.states, $"'{s.id}' at ({s.x}, {s.y})", missing);
         }
 
         // Its parts' states back onto the structure just built — before any Start of theirs (IRunState). Matched
         // in order and by kind: a part whose kind is not where the save had it — the prefab changed since —
         // keeps its fresh state, and is reported once with the structure.
-        private static void LoadStates(StructureInstance instance, StructureSave s, List<string> missing)
+        // `where` names it in that report. A structure and a fence alike.
+        private static void LoadStates(Structure structure, List<StateSave> states, string where, List<string> missing)
         {
-            if (instance.RuntimeObject == null) return;
+            if (structure == null) return;
 
-            var parts = instance.RuntimeObject.GetComponentsInChildren<IRunState>(true);
-            bool mismatch = parts.Length != s.states.Count;
-            for (int i = 0; i < parts.Length && i < s.states.Count; i++)
+            var parts = structure.GetComponentsInChildren<IRunState>(true);
+            bool mismatch = parts.Length != states.Count;
+            for (int i = 0; i < parts.Length && i < states.Count; i++)
             {
-                if (parts[i].StateKey != s.states[i].key) { mismatch = true; continue; }
-                parts[i].LoadState(s.states[i].values);
+                if (parts[i].StateKey != states[i].key) { mismatch = true; continue; }
+                parts[i].LoadState(states[i].values);
             }
             if (mismatch)
-                missing.Add($"part of the state of '{s.id}' at ({s.x}, {s.y}) — its prefab changed since the save");
+                missing.Add($"part of the state of {where} — its prefab changed since the save");
         }
 
         // Its parts' states, in the order they are found — the order LoadStates puts them back in.
-        private static void SaveStates(StructureInstance instance, List<StateSave> into)
+        // A construction site has none: it is not the building yet.
+        private static void SaveStates(Structure structure, bool underConstruction, List<StateSave> into)
         {
-            if (instance.UnderConstruction || instance.RuntimeObject == null) return;
+            if (underConstruction || structure == null) return;
 
-            foreach (var part in instance.RuntimeObject.GetComponentsInChildren<IRunState>(true))
+            foreach (var part in structure.GetComponentsInChildren<IRunState>(true))
             {
                 var state = new StateSave { key = part.StateKey };
                 part.SaveState(state.values);
@@ -397,7 +404,7 @@ namespace LittlePeeps
                     y = instance.Cell.y,
                     site = instance.UnderConstruction,
                 };
-                SaveStates(instance, save.states);
+                SaveStates(instance.RuntimeObject, instance.UnderConstruction, save.states);
                 into.Add(save);
             }
         }

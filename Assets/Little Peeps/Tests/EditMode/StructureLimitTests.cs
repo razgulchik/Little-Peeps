@@ -180,6 +180,33 @@ namespace LittlePeeps.Tests
             Assert.That(StatModifierText.Describe(m), Is.EqualTo("+0.1 COINS PER HOUSE HIT"));
         }
 
+        [Test]
+        public void TheLaunchTaxText_NamesTheResourceAndTheBuilding()
+        {
+            Assert.That(StatModifierText.Describe(LaunchTax(house, ResourceType.Coins)),
+                        Is.EqualTo("+0.1 COINS PER PEEP LEAVING HOUSE"));
+        }
+
+        // Keyed by the resource and the building (StatMeta.ScopeOf): Taxes on the house is no tax on the stable, and
+        // pays in coins alone. Without its ScopeOf line the stat would fall to None and tax every building.
+        [Test]
+        public void TheLaunchTax_IsScopedToItsResourceAndBuilding()
+        {
+            var stats = new RunStats();
+            stats.Add(LaunchTax(house, ResourceType.Coins));
+
+            Assert.That(stats.Apply(0f, StatId.ResourcePerLaunch, res: ResourceType.Coins, structure: house),
+                        Is.EqualTo(0.1f).Within(1e-5f));
+            Assert.That(stats.Apply(0f, StatId.ResourcePerLaunch, res: ResourceType.Coins, structure: stable), Is.Zero);
+            Assert.That(stats.Apply(0f, StatId.ResourcePerLaunch, res: ResourceType.Food, structure: house), Is.Zero);
+        }
+
+        private static StatModifier LaunchTax(StructureDef def, ResourceType type) => new StatModifier
+        {
+            id = StatId.ResourcePerLaunch, resourceScope = type, structureScope = def,
+            kind = ModifierKind.Flat, value = 0.1f,
+        };
+
         // --- the count -------------------------------------------------------------------------------
 
         [Test]

@@ -113,6 +113,11 @@ namespace LittlePeeps
                                                 + " HIT",
                                                 StatScope.Resource | StatScope.Structure),
 
+            // "+1 COINS PER PEEP LEAVING HOUSE"; empty = every building that sends peeps out, i.e. their home.
+            StatId.ResourcePerLaunch => (Upper(m.resourceScope.ToString()) + " PER PEEP LEAVING "
+                                         + (m.structureScope != null ? Upper(m.structureScope.ShownName) : "HOME"),
+                                         StatScope.Resource | StatScope.Structure),
+
             // "+20% FOOD OFFERING REFUND", "+8 WOOD PER EXPANSION".
             StatId.OfferingRefund    => (Upper(m.resourceScope.ToString()) + " OFFERING REFUND", StatScope.Resource),
             StatId.ExpansionDelivery => (Upper(m.resourceScope.ToString()) + " PER EXPANSION", StatScope.Resource),

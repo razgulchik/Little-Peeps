@@ -24,7 +24,7 @@ MonoBehaviour:
   requires: {fileID: 0}
   levels: 1
   modifiers:
-  - id: 18
+  - id: 22
     unitScope: 0
     anyProfession: 0
     resourceScope: 4

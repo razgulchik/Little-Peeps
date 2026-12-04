@@ -118,10 +118,11 @@ namespace LittlePeeps
             return instance;
         }
 
-        // A fence of a saved run, put back on its edge — the edge twin of RestoreStructure.
-        public bool RestoreEdgeStructure(StructureDef def, Edge edge, bool site)
+        // A fence of a saved run, put back on its edge — the edge twin of RestoreStructure. Null = the edge no
+        // longer takes it.
+        public EdgeInstance RestoreEdgeStructure(StructureDef def, Edge edge, bool site)
         {
-            if (def == null || !islandSystem.Grid.CanPlaceEdge(edge)) return false;
+            if (def == null || !islandSystem.Grid.CanPlaceEdge(edge)) return null;
 
             var instance = new EdgeInstance { Def = def, Edge = edge, UnderConstruction = site };
             if (site)
@@ -138,7 +139,7 @@ namespace LittlePeeps
                 instance.RuntimeObject = CreateEdgeStructure(instance);
             }
             RegisterEdge(instance);
-            return true;
+            return instance;
         }
 
         // Build at once: create the object and register it. Generated content only (PlaceInitial) — the
@@ -448,14 +449,24 @@ namespace LittlePeeps
         }
 
         // Instantiate the fence prefab on the edge and give it the pose (horizontal / vertical child)
-        // matching the edge it sits on. The object half; mirror of CreateStructure.
+        // matching the edge it sits on. The object half; mirror of CreateStructure. A fence's sources (berries,
+        // opened by a perk) get the systems a building's do, and the line it stands on as their one cell.
         private Structure CreateEdgeStructure(EdgeInstance instance)
         {
-            var go = Instantiate(instance.Def.prefab, islandSystem.Grid.EdgeToWorld(instance.Edge), Quaternion.identity);
+            var grid = islandSystem.Grid;
+            var go = Instantiate(instance.Def.prefab, grid.EdgeToWorld(instance.Edge), Quaternion.identity);
             var structure = go.GetComponent<Structure>();
             structure.def = instance.Def;
             structure.Initialize(resourceSystem);
-            if (go.TryGetComponent<DualVisual>(out var visual)) visual.Show(instance.Edge.horizontal);
+
+            var sources = go.GetComponentsInChildren<ResourceSource>(true);
+            if (sources.Length > 0)
+            {
+                var cells = new List<Rect> { ConstructionArea.EdgeRect(grid, instance.Edge, siteLook.fenceThickness * grid.CellSize) };
+                foreach (var source in sources) source.Initialize(resourceSystem, spawnSystem, cells);
+            }
+
+            PoseEdgeVisuals(go, instance.Edge.horizontal);
             return structure;
         }
 
@@ -463,7 +474,14 @@ namespace LittlePeeps
         private void PoseOnEdge(GameObject copy, Edge edge)
         {
             copy.transform.position = islandSystem.Grid.EdgeToWorld(edge);
-            if (copy.TryGetComponent<DualVisual>(out var visual)) visual.Show(edge.horizontal);
+            PoseEdgeVisuals(copy, edge.horizontal);
+        }
+
+        // Every pose switch in the fence, not just the root's: a part that comes and goes on its own (the berries)
+        // carries its own horizontal / vertical pair. Inactive ones included — the berries are off until a perk.
+        private static void PoseEdgeVisuals(GameObject go, bool horizontal)
+        {
+            foreach (var visual in go.GetComponentsInChildren<DualVisual>(true)) visual.Show(horizontal);
         }
 
         // Claim the edge and count the fence — from the site's first moment. Mirror of Register.

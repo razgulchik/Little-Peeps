@@ -79,7 +79,38 @@ namespace LittlePeeps.Tests
         [Test]
         public void House_WorkingSoberUnit_Useless() => Expect(HitVerdict.Useless, MakeHouse(1), Worker(UnitType.Farmer));
 
-        // --- a building's extra resource (AdditionalResourcePerHit: the house's tax) -------------------
+        // --- the house's tax (ResourcePerLaunch — Taxes): paid on the way out, never on a hit ------------
+
+        // A rested unit sent back out pays it once; going in pays nothing.
+        [Test]
+        public void LaunchTaxedHouse_PaysOnTheWayOut()
+        {
+            var house = Taxed(MakeHouse(1), StatId.ResourcePerLaunch);
+            var spawner = house.GetComponent<Spawner>();
+            SetField(spawner, "restDuration", 0f);
+
+            Expect(HitVerdict.Useful, house, Tired(UnitType.Farmer));
+            Assert.That(resources.GetResource(ResourceType.Coins), Is.EqualTo(0f), "going in pays nothing");
+
+            Invoke(spawner, "Update");   // the rest is over: out it goes
+            Assert.That(spawner.IsOccupied, Is.False, "sanity: the unit has left");
+            Assert.That(resources.GetResource(ResourceType.Coins), Is.EqualTo(0.1f).Within(1e-4f));
+        }
+
+        // The trap the tax moved for: a working unit bouncing against the house again and again is a wall.
+        [Test]
+        public void LaunchTaxedHouse_WorkingUnitBouncing_Useless_PaysNothing()
+        {
+            var house = Taxed(MakeHouse(1), StatId.ResourcePerLaunch);
+            var worker = Worker(UnitType.Farmer);
+
+            for (int i = 0; i < 5; i++) Expect(HitVerdict.Useless, house, worker);
+            Assert.That(resources.GetResource(ResourceType.Coins), Is.EqualTo(0f));
+        }
+
+        // --- a building's extra resource per hit (AdditionalResourcePerHit), on a house ------------------
+        // No perk taxes a house per hit any more (Taxes pays on the way out), but the stat may name any building,
+        // and the house — paying nothing of its own, with a door in front — is the plainest case of its rule.
 
         [Test]
         public void TaxedHouse_WorkingUnit_PaysTheTax_Useful()
@@ -406,6 +437,54 @@ namespace LittlePeeps.Tests
 
         [Test]
         public void Market_TiredWorkerFromOutside_Blocked() => Expect(HitVerdict.Blocked, MakeMarket(out _), Tired(UnitType.Farmer));
+
+        // From outside the passage refuses the hit, so nothing is sold off the stalls either.
+        [Test]
+        public void Market_FromOutside_SellsNothing()
+        {
+            var market = MakeMarket(out _, out var stock);
+            SetField(stock, "stocked", 2);
+
+            Hit(market, Worker(UnitType.Farmer));
+
+            Assert.That(stock.Stocked, Is.EqualTo(2));
+        }
+
+        // Each paying hit sells ONE item — the mill hands over its whole store, the market an item at a time.
+        [Test]
+        public void Market_EachPayingHit_SellsOneItem()
+        {
+            var market = MakeMarket(out var passage, out var stock);
+            SetField(stock, "stocked", 2);
+            var trader = Worker(UnitType.Farmer);
+            Enter(passage, trader);
+
+            Expect(HitVerdict.Useful, market, trader);
+            Assert.That(stock.Stocked, Is.EqualTo(1));
+            Expect(HitVerdict.Useful, market, trader);
+            Assert.That(stock.Stocked, Is.Zero);
+        }
+
+        // Bare stalls: Blocked, as anything the market is for but not now. The stock's gate is on the root and
+        // asked before the passage's, so hits on bare stalls spend nothing of the visit: stocked again, the whole
+        // visit is still there.
+        [Test]
+        public void Market_BareStalls_Blocked_AndTheVisitIsKept()
+        {
+            var market = MakeMarket(out var passage, out var stock);
+            SetField(passage, "hitsPerVisit", 3);
+            var trader = Worker(UnitType.Farmer);
+            Enter(passage, trader);
+
+            for (int i = 0; i < 5; i++) Expect(HitVerdict.Blocked, market, trader);
+
+            SetField(stock, "stocked", stock.Capacity);
+            int paid = 0;
+            while (Hit(market, trader).Verdict == HitVerdict.Useful)
+                Assert.That(++paid, Is.LessThan(100), "a visit has to run out");
+
+            Assert.That(paid, Is.EqualTo(3), "the bare stalls took nothing of the visit");
+        }
 
         // --- sawmill -------------------------------------------------------------------------------
 
@@ -827,19 +906,20 @@ namespace LittlePeeps.Tests
 
         private CollisionTarget TaxedHouse(int capacity) => Taxed(MakeHouse(capacity));
 
-        // A building put up the way StructureSystem does it, with "+0.1 coin a hit" on its def.
-        private CollisionTarget Taxed(CollisionTarget target)
+        // A building put up the way StructureSystem does it, with "+0.1 coin" on its def: a hit (the default) or,
+        // with ResourcePerLaunch, a unit it sends out.
+        private CollisionTarget Taxed(CollisionTarget target, StatId stat = StatId.AdditionalResourcePerHit)
         {
             var building = (Structure)target;
             building.def = Keep(ScriptableObject.CreateInstance<StructureDef>());
             building.Initialize(resources);
-            Tax(building.def);
+            Tax(building.def, stat);
             return building;
         }
 
-        private void Tax(StructureDef def) => resources.Stats.Add(new StatModifier
+        private void Tax(StructureDef def, StatId stat = StatId.AdditionalResourcePerHit) => resources.Stats.Add(new StatModifier
         {
-            id = StatId.AdditionalResourcePerHit, resourceScope = ResourceType.Coins, structureScope = def,
+            id = stat, resourceScope = ResourceType.Coins, structureScope = def,
             kind = ModifierKind.Flat, value = 0.1f,
         });
 
@@ -905,10 +985,20 @@ namespace LittlePeeps.Tests
             return Build(go);
         }
 
-        // The market: the payer on the root, the passage a trigger child with a body of its own (VisitZone).
+        // The market with full stalls, for the hits that are about the passage and not the stock.
         private CollisionTarget MakeMarket(out VisitZone passage)
         {
+            var market = MakeMarket(out passage, out var stock);
+            SetField(stock, "stocked", stock.Capacity);
+            return market;
+        }
+
+        // The market: the payer on the root with its stock (bare, as a new market opens), the passage a trigger
+        // child with a body of its own (VisitZone).
+        private CollisionTarget MakeMarket(out VisitZone passage, out MarketStock stock)
+        {
             var go = Source(Def("Market", Depletion.Never, 0, Everyone));
+            stock = go.AddComponent<MarketStock>();
             var passageGo = Make("Passage");
             passageGo.transform.SetParent(go.transform, false);
             passageGo.AddComponent<BoxCollider2D>().isTrigger = true;

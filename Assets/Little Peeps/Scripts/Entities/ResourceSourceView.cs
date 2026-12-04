@@ -26,9 +26,15 @@ namespace LittlePeeps
     //   off (default base) — harvestedRoot is the always-on background base; readyRoot is an overlay
     //                        on top that switches off once harvested. Not mutually exclusive.
     //   on                 — mutually exclusive swap: exactly one root is shown for the current state.
+    // In the base mode harvestedRoot may be left empty: an overlay that only comes and goes (berries on a
+    // fence) has no background of its own — the host's own visual is it.
+    //
+    // A source shut behind a perk (ResourceSource.IsOpen) looks harvested: no ready root until the perk
+    // opens it, and then it comes up ready at once (Opened), no reap in between.
     //
     // The placement ghost is the prefab with every behaviour disabled, so it shows the roots exactly as
-    // authored — author them in the Ready look.
+    // authored — author them in the Ready look; a root that only a perk brings (berries) is authored OFF,
+    // so the ghost does not promise it.
     public class ResourceSourceView : MonoBehaviour
     {
         [SerializeField] private GameObject readyRoot;
@@ -83,6 +89,7 @@ namespace LittlePeeps
             if (source == null) return;
             source.Depleted += OnDepleted;
             source.Regrown += OnRegrown;
+            source.Opened += ApplyStateVisual;
         }
 
         private void OnDisable()
@@ -90,6 +97,7 @@ namespace LittlePeeps
             if (source == null) return;
             source.Depleted -= OnDepleted;
             source.Regrown -= OnRegrown;
+            source.Opened -= ApplyStateVisual;
         }
 
         private void Start()
@@ -99,7 +107,7 @@ namespace LittlePeeps
             {
                 if (readyRoot == null)
                     Debug.LogError($"ResourceSourceView on '{name}' has no readyRoot assigned.", this);
-                if (harvestedRoot == null)
+                if (harvestedRoot == null && swapStateVisuals)
                     Debug.LogError($"ResourceSourceView on '{name}' has no harvestedRoot assigned.", this);
             }
 
@@ -185,7 +193,7 @@ namespace LittlePeeps
         {
             if (!Regrows) return;
 
-            bool ready = source.IsReady;
+            bool ready = source.IsReady && source.IsOpen;
             if (!swapStateVisuals)
             {
                 // Base: harvestedRoot is the always-on background; readyRoot overlays it while Ready.

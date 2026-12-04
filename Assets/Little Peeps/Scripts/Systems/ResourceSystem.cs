@@ -35,6 +35,14 @@ namespace LittlePeeps
         // like `harvested`: it belongs to the run, and StructureSystem keeps it.
         private Dictionary<StructureDef, int> standing;
 
+        // The sources a perk has opened this run (RunContext.unlockedSources). Bound like `harvested`: it belongs
+        // to the run, so a new run starts with every locked source shut again.
+        private HashSet<ResourceSourceDef> unlockedSources;
+
+        // Whether a source of this def may pay in this run (ResourceSourceDef.IsOpenWith). Asked at the point of
+        // use, like Stats, for the same reason.
+        public bool IsOpen(ResourceSourceDef def) => def != null && def.IsOpenWith(unlockedSources);
+
         // Populate ReactiveValues from RunContext starting amounts (one per ResourceType)
         public void Initialize(RunContext context)
         {
@@ -42,6 +50,7 @@ namespace LittlePeeps
             stats = context.stats;
             harvested = context.harvested;
             standing = context.standing;
+            unlockedSources = context.unlockedSources;
 
             foreach (ResourceType type in Enum.GetValues(typeof(ResourceType)))
             {
@@ -101,7 +110,8 @@ namespace LittlePeeps
         }
 
         // The same gateway for a gain that comes from NO source: a resource a building pays on top of its
-        // own (AdditionalResourcePerHit — a house's tax). Only the source-agnostic yield bonuses can reach
+        // own (AdditionalResourcePerHit) or for a unit it sends out (ResourcePerLaunch — a house's tax). Only
+        // the source-agnostic yield bonuses can reach
         // it, which is exactly right: a bonus scoped to the market is not a bonus on taxes. Its pickup
         // effect is the resource's own (HarvestVfxSystem).
         public void AddHarvest(ResourceType type, UnitType worker, float baseAmount, Vector3 position)

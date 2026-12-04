@@ -18,7 +18,7 @@ namespace LittlePeeps
     // Each mill starts at its own point of the turn, so two mills side by side do not turn in step.
     //
     // A yard holds as many crates as are drawn in its art, and that many mean a FULL mill: the first sack
-    // already brings a crate, the last crate comes only with the last sack (CratesFor). Each crate is a clone
+    // already brings a crate, the last crate comes only with the last sack (StockSlots). Each crate is a clone
     // of a template, set down on a spot of its own inside the yard's area, on the pixel grid, as far from the
     // others as a few tries find — the GoosePenView way. A small yard makes them pile up; the yard's
     // SortingGroup sorts them by height, so the lower crate stands in front. When the sacks are taken, the
@@ -75,15 +75,6 @@ namespace LittlePeeps
         private int tick = -1;       // the wheel step on screen, so renderers are only touched on change
         private int sacks;           // the sacks the yards show
 
-        // Crates on screen for `stored` sacks: none for none, all of them only when full, the rest spread
-        // evenly in between — the first sack already shows one.
-        public static int CratesFor(int stored, int capacity, int crates)
-        {
-            if (stored <= 0 || crates <= 0) return 0;
-            if (stored >= capacity || capacity <= 1) return crates;
-            return 1 + (stored - 1) * (crates - 1) / (capacity - 1);
-        }
-
         private void Awake()
         {
             mill = GetComponentInParent<Mill>();
@@ -114,7 +105,7 @@ namespace LittlePeeps
             {
                 sacks = mill.Stored;
                 foreach (var yard in yards)
-                    if (yard?.clones != null) Show(yard, CratesFor(sacks, mill.Capacity, yard.crates));
+                    if (yard?.clones != null) Show(yard, StockSlots.Shown(sacks, mill.Capacity, yard.crates));
             }
         }
 

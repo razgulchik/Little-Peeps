@@ -256,6 +256,7 @@ namespace LittlePeeps.Tests
 
             Assert.That(RunFile.TryRead(older, out RunSnapshot run, out string problem), Is.True, problem);
             Assert.That(run.structures[0].states, Is.Empty);
+            Assert.That(run.fences[0].states, Is.Empty, "a fence keeps its fresh state");
         }
 
         // A run saved before the camera's view was part of it: the player picked none, so the view follows the
@@ -291,6 +292,18 @@ namespace LittlePeeps.Tests
             Assert.That(run.structures[1].states[0].key, Is.EqualTo("source"));
             Assert.That(run.structures[1].states[0].values, Is.EqualTo(new[] { 2f, 1f, 12.5f }));
         }
+
+        // The berries a perk grew on a fence: picked and regrowing, saved like a building's parts.
+        [Test]
+        public void FenceStates_RoundTrip()
+        {
+            var sample = Sample();
+            sample.fences[0].states.Add(new StateSave { key = "source", values = { 1f, 1f, 7.5f } });
+
+            Assert.That(RunFile.TryRead(RunFile.ToJson(sample), out RunSnapshot run, out string problem), Is.True, problem);
+            Assert.That(run.fences[0].states[0].key, Is.EqualTo("source"));
+            Assert.That(run.fences[0].states[0].values, Is.EqualTo(new[] { 1f, 1f, 7.5f }));
+        }
     }
 
     // What a structure's parts carry through a save (IRunState): saved and put back as they were, and clamped
@@ -325,6 +338,20 @@ namespace LittlePeeps.Tests
             mill.LoadState(new[] { 99f, 2.5f });
             Assert.That(mill.Stored, Is.EqualTo(mill.Capacity), "a full mill");
             Assert.That(Saved(mill)[1], Is.Zero, "a full mill grinds nothing toward the next sack");
+        }
+
+        [Test]
+        public void Market_KeepsItsStock_AndNeverMoreThanTheStallsHold()
+        {
+            var stock = go.AddComponent<MarketStock>();
+
+            stock.LoadState(new[] { 2f, 1.5f });
+            Assert.That(stock.Stocked, Is.EqualTo(2));
+            Assert.That(Saved(stock), Is.EqualTo(new[] { 2f, 1.5f }));
+
+            stock.LoadState(new[] { 99f, 1.5f });
+            Assert.That(stock.Stocked, Is.EqualTo(stock.Capacity), "full stalls");
+            Assert.That(Saved(stock)[1], Is.Zero, "full stalls restock nothing toward the next item");
         }
 
         [Test]
@@ -374,7 +401,7 @@ namespace LittlePeeps.Tests
             {
                 go.AddComponent<ResourceSource>(), go.AddComponent<Mill>(), go.AddComponent<Sawmill>(),
                 go.AddComponent<ForgeHeat>(), go.AddComponent<RicePaddy>(), go.AddComponent<AnimalSpawner>(),
-                go.AddComponent<Sluice>(),
+                go.AddComponent<Sluice>(), go.AddComponent<MarketStock>(),
             };
 
             Assert.That(parts.Select(p => p.StateKey), Is.Unique);

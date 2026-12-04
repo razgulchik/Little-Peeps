@@ -34,6 +34,12 @@ namespace LittlePeeps
     // next to this, never a second payer: an IHitGate says WHETHER a hit pays, an IYieldScale HOW MUCH, and
     // Paid tells it the hit did. The def, the payout and the pickup effect stay here, one place for all.
     //
+    // A def marked lockedUntilPerk is SHUT until a perk opens it (UnlockSourcePerkDef → ResourceSystem.IsOpen):
+    // berries on a fence before Bramble Rails. Shut, the source is not there at all — it pays nothing, serves
+    // nobody (its host is the plain wall it was) and its view shows no ready look. Opened mid-run, it comes up
+    // as it stands — ready — and Opened tells the view; in a continued run the perks are replayed before the
+    // island is rebuilt, so it is simply open from its Start.
+    //
     // Despawn destroys the whole object on the hit that uses it up. Only a den's animal may do that:
     // the den (AnimalSpawner, told through Animal) replaces it, while a structure would leave its grid
     // cells taken by nothing — Start refuses that combination loudly.
@@ -70,6 +76,9 @@ namespace LittlePeeps
         // Back to Ready after the regrow time.
         public event Action Regrown;
 
+        // A perk has just opened this locked source (lockedUntilPerk) — once, on the perk that does it.
+        public event Action Opened;
+
         public ResourceSourceDef Def => def;
 
         // Harvestable right now. Always true for Never and Despawn sources.
@@ -78,6 +87,13 @@ namespace LittlePeeps
         // Paying hits still to take before the source is used up — what a view showing wear reads (QuarryView).
         // Back to def.hitsToDeplete on the regrow; a Never source never counts down.
         public int HitsLeft => hitsLeft;
+
+        // Not shut behind a perk: always, unless the def is lockedUntilPerk and the run has not opened it. Asked
+        // at the point of use, through the system that holds the run (ResourceSystem.IsOpen).
+        public bool IsOpen => resourceSystem != null ? resourceSystem.IsOpen(def) : def != null && !def.lockedUntilPerk;
+
+        // What Opened was last told — so it fires once, on the perk that opens the source, not on every perk after.
+        private bool shownOpen;
 
         private void Awake()
         {
@@ -107,14 +123,35 @@ namespace LittlePeeps
         // when — a source that keeps its body while regrowing still takes hits, and none of them pay.
         // Exposed so a gate on this object can tell a paying hit from a stray bounce BEFORE OnHit
         // settles it.
-        public bool Accepts(UnitType type) => def != null && state == State.Ready && def.TryGetYield(type, out _);
+        public bool Accepts(UnitType type) => def != null && state == State.Ready && IsOpen && def.TryGetYield(type, out _);
 
         // ICollisionEffect — whom this source is for: every worker the def lists, ready or not. Accepts adds
         // the "now"; this is what tells a tired lumberjack's hit on a tree (Blocked) from a farmer's (Useless).
-        public bool Serves(Unit unit) => unit != null && def != null && def.TryGetYield(unit.Type, out _);
+        // A shut source serves nobody: the fence it hangs on is a wall like any other.
+        public bool Serves(Unit unit) => unit != null && def != null && IsOpen && def.TryGetYield(unit.Type, out _);
+
+        // Only a locked def can be opened, so only its sources listen for the perk.
+        private void OnEnable()
+        {
+            if (def != null && def.lockedUntilPerk) EventBus<PerkAppliedEvent>.Subscribe(OnPerkApplied);
+        }
+
+        private void OnDisable()
+        {
+            if (def != null && def.lockedUntilPerk) EventBus<PerkAppliedEvent>.Unsubscribe(OnPerkApplied);
+        }
+
+        private void OnPerkApplied(PerkAppliedEvent e)
+        {
+            if (shownOpen || !(e.Perk is UnlockSourcePerkDef) || !IsOpen) return;
+            shownOpen = true;
+            Opened?.Invoke();
+        }
 
         private void Start()
         {
+            shownOpen = IsOpen;
+
             if (def == null)
                 Debug.LogError($"ResourceSource on '{name}' has no ResourceSourceDef assigned.", this);
             if (resourceSystem == null)
@@ -135,7 +172,7 @@ namespace LittlePeeps
         // hit that depletes or despawns the source: that hit shows as the reap, not as a bump.
         public HitOutcome OnHit(Unit unit, CollisionTarget target)
         {
-            if (state == State.Harvested || despawned || def == null || resourceSystem == null || unit == null) return HitOutcome.None;
+            if (state == State.Harvested || despawned || def == null || resourceSystem == null || unit == null || !IsOpen) return HitOutcome.None;
             if (!def.TryGetYield(unit.Type, out float amount)) return HitOutcome.None;
 
             // Add-on scales (ForgeHeat) multiply the BASE amount, so they sit under the run's modifiers
@@ -212,10 +249,10 @@ namespace LittlePeeps
         // Used up by something other than a worker's hit — a bloomery burning a tree as fuel. Nothing is paid
         // and no sound is made, but the source goes exactly the way its last paying hit would take it: the
         // stump, the regrow on the def's clock (and the run's modifiers), Depleted for the view's reap. Only a
-        // ready Regrow source has anything to give; true = it was used up now.
+        // ready, open Regrow source has anything to give; true = it was used up now.
         public bool UseUp()
         {
-            if (def == null || def.depletion != Depletion.Regrow || state != State.Ready) return false;
+            if (def == null || def.depletion != Depletion.Regrow || state != State.Ready || !IsOpen) return false;
             Deplete();
             return true;
         }

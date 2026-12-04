@@ -81,6 +81,16 @@ namespace LittlePeeps.Tests
             Assert.That(StatModifierText.Describe(m), Is.EqualTo("+0.1 COINS PER BUILDING HIT"));
         }
 
+        // Every building that sends peeps out is their home.
+        [Test]
+        public void ResourcePerLaunch_WithNoBuilding_ReadsAsLeavingHome()
+        {
+            var m = Mod(StatId.ResourcePerLaunch, flat: 1f);
+            m.resourceScope = ResourceType.Coins;
+
+            Assert.That(StatModifierText.Describe(m), Is.EqualTo("+1 COINS PER PEEP LEAVING HOME"));
+        }
+
         [Test]
         public void OfferingRefund_NamesTheResourceItReturns()
         {

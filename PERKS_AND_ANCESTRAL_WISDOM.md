@@ -19,7 +19,7 @@ All 47 perks use the Common offering pool with a roll weight of 1. Rarity sets t
 | Berry Baskets | I+ | — | 2 | Common | Bushes give 1 extra Food per harvest per rank, up to 2 extra at rank II. |
 | Better Axes | I+ | — | 1 | Common | All Peeps gain +100% Wood yield from every Wood source they can harvest. |
 | Bigger Houses | I+ | — | 1 | Legendary | Each House and Tent gains one worker slot. |
-| Bramble Rails | I+ | — | 1 | Common | A working Peep collects 0.25 Food each time it hits a fence. |
+| Bramble Rails | I+ | — | 1 | Common | Berries grow on every fence: a working Peep that hits a fence with ripe berries picks 0.25 Food, and the berries regrow after 30 s. |
 | Coppicing | I+ | — | 2 | Common | Birches take 25% less time to regrow at rank I and 40% less at rank II. |
 | Good rest | I+ | — | 1 | Epic | Peeps have +100% stamina per outing, so they can work twice as long before tiring. |
 | Handful | I+ | Peep Magnetism (Wisdom) | 3 | Common | Carry one extra Peep per rank. At rank III, Peep Magnetism can carry six Peeps at once. |
@@ -32,7 +32,7 @@ All 47 perks use the Common offering pool with a roll weight of 1. Rarity sets t
 | Seed Savers | I+ | — | 1 | Common | The village gets back 20% of the Food it gives in an offering. |
 | Solo Cheer | I+ | Peep Talk | 1 | Common | Taps give a 75% stronger speed boost inside a 20% smaller radius. |
 | Split Shifts | I+ | — | 1 | Common | Peeps rest at home for 35% less time. Their stamina per outing falls by 15%. |
-| Taxes | I+ | — | 1 | Pure | Each working hit on a completed House pays 0.1 Coins. |
+| Taxes | I+ | — | 1 | Pure | Each time a Peep leaves a completed House after resting, the House pays 0.1 Coins. |
 | Unlock Rice Paddy | I+ | — | 1 | Uncommon | Unlocks the Rice Paddy in the build palette for the rest of the island. |
 | Welcome Wagon | I–IV | — | 1 | Common | Each future island expansion delivers 8 Wood and 6 Food. |
 | Ballast Stones | II–VI | — | 1 | Common | Each future island expansion delivers 12 Stone. |

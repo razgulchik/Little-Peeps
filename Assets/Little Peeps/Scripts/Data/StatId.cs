@@ -77,7 +77,8 @@ namespace LittlePeeps
         YieldPerStructure,  // scope: (ResourceType, structure) — yield percent per standing building
 
         // A resource a building pays on top of whatever it pays already, for a working hit on it
-        // (Structure.PayExtra: "houses pay 0.1 coin a hit"). The base is 0 everywhere — no building pays extra
+        // (Structure.PayExtra: Free Samples, "the market pays a food on a paying hit"; a house's tax is paid on the
+        // way out instead — ResourcePerLaunch). The base is 0 everywhere — no building pays extra
         // on its own — so Flat sets the amount and a percent only scales that flat. Paid after the hit's
         // gates, so an overheated forge or a spent market visit pays no extra either; and on a building that
         // pays something itself (a rock, the sawmill) only on a hit it paid — a lumberjack at a rock gets no
@@ -106,6 +107,16 @@ namespace LittlePeeps
         // of the expansion, so a perk taken mid-run reaches the expansions after it and none before. Into the
         // stock through AddResource, like a start resource: a delivery, not production.
         ExpansionDelivery,  // scope: ResourceType — amount one expansion delivers
+
+        // A resource a building pays each time it sends a rested unit back out (Structure.PayOnLaunch, from
+        // Spawner.LaunchFromSlot: Taxes, "a house pays a coin for every resident who goes out to work"). Paid on
+        // the way OUT, never on a hit, so a unit stuck bouncing against a house earns it nothing: a house pays
+        // as often as its slots turn over — a rest, an outing until the unit tires (or a drink), and back. A
+        // house sealed in on every side launches nobody and pays nothing. The base is 0, like
+        // AdditionalResourcePerHit: Flat sets the amount, a percent only scales that flat. Read at the launch, so
+        // a perk taken mid-run reaches every house already standing. Credited through AddHarvest with no source,
+        // like the per-hit extra. Empty structure = every building that sends units out (houses, tents).
+        ResourcePerLaunch,  // scope: (ResourceType, structure) — amount one launch from the building pays
 
         // --- growth points (add as needed; each is one line here + one Apply() at the consumer) ---
         // UnitLaunchBoost, // scope: UnitType — launch speed multiplier
@@ -169,8 +180,10 @@ namespace LittlePeeps
             // that resource, which is the point of "+5% food per mill".
             StatId.YieldPerStructure => StatScope.Resource | StatScope.Structure,
 
-            // What is paid and where. No Unit: every working unit pays the same tax.
+            // What is paid and where. No Unit: every working unit pays the same tax — and a unit leaving a
+            // house has no profession yet (its tool went back to the rack when it came in).
             StatId.AdditionalResourcePerHit => StatScope.Resource | StatScope.Structure,
+            StatId.ResourcePerLaunch        => StatScope.Resource | StatScope.Structure,
 
             // The resource offered or delivered — and nothing else: no worker, source or building takes part.
             StatId.OfferingRefund    => StatScope.Resource,

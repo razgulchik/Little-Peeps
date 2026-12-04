@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -76,6 +77,18 @@ namespace LittlePeeps
                  "a trigger stays a trigger — and a hit on it pays nothing (a shorn alpaca). Off: its " +
                  "colliders switch off and units cross it untouched (a stump, a reaped field).")]
         public bool keepBodyWhileDepleted;
+
+        [Header("Perk")]
+        [Tooltip("Shut until a perk opens it (Unlock Source Perk): until then the source pays nothing, " +
+                 "shows no ready look, and its host is a plain wall — berries on a fence before Bramble " +
+                 "Rails. Opened, it comes up ready on every host already standing.")]
+        public bool lockedUntilPerk;
+
+        // Whether a source of this def may pay, given the sources a perk has opened this run
+        // (RunContext.unlockedSources): always, unless it waits for a perk that is not among them. The one
+        // rule — ResourceSystem.IsOpen asks it with the run's set; null = no run, and a locked source stays shut.
+        public bool IsOpenWith(HashSet<ResourceSourceDef> unlocked) =>
+            !lockedUntilPerk || (unlocked != null && unlocked.Contains(this));
 
         // Resolves how much `type` harvests per hit. Returns false if the worker isn't listed
         // (an empty workerYields means nobody can harvest this source).

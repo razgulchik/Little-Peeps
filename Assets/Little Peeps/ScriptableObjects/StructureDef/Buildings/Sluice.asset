@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: sluice
   displayName: Iron Sand Sluice
-  description: Black sand settles in its tray by the river. Miners wash out Metal; the longer it settles, the more.
-  icon: {fileID: 21300000, guid: e3f69a40a639432ea7291181e10bc9c4, type: 3}
+  description: Black sand settles in its tray by the river. Miners wash out Metal;
+    the longer it settles, the more.
+  icon: {fileID: 21300000, guid: f7b3eba0a49e4a5eaa80997b48e76fba, type: 3}
   prefab: {fileID: 2603376487552531715, guid: 3dfc1d7e41b542d99095f6c2e3f5d4d1, type: 3}
   placement: 0
   size: {x: 2, y: 1}
@@ -26,14 +27,16 @@ MonoBehaviour:
     amount: 20
   requiredAge: 5
   lockedUntilPerk: 0
+  hideCardUntilPerk: 0
   allowedTerrain: 0000000001000000
   sellRefundPercent: 0.5
   canSell: 1
-  canMove: 1
   passable: 0
   animalsAvoid: 1
   isWater: 0
   needsWaterSide: 1
+  onWater: 0
+  needsNeighbour: []
   border: 0
   maxCount: 0
   costStepFlat: 3

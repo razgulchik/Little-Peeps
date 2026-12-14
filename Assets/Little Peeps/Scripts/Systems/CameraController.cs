@@ -105,6 +105,10 @@ namespace LittlePeeps
         // The first run, from GameBootstrap.Awake: its RunStartedEvent may come before OnEnable has subscribed.
         public void Initialize(RunContext run) => this.run = run;
 
+        // The camera the island is drawn with — for a UI that points at something on the island
+        // (TutorialPointerUI).
+        public Camera ViewCamera => viewCamera;
+
         private void Start() => ResetView();
 
         private void OnEnable()

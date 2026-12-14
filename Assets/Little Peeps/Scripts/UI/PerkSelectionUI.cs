@@ -26,7 +26,7 @@ namespace LittlePeeps
     // scene loads, so a panel authored inactive would run its Awake inside the very reveal that shows it.
     // Staying active keeps startup and reveal in a fixed order; the CanvasGroup is what hides it.
     [RequireComponent(typeof(CanvasGroup))]
-    public class PerkSelectionUI : MonoBehaviour
+    public class PerkSelectionUI : MonoBehaviour, IUIElement
     {
         // The window is drawn for this many cards. PerkSystem.choicesOffered is capped by it, so a roll
         // never offers more than fit.
@@ -42,6 +42,11 @@ namespace LittlePeeps
         [Min(0)] [SerializeField] private int spacing = 3;
 
         private readonly List<PerkCardUI> cards = new();
+
+        // Which cards can be taken (IPlayRules.IsPerkPickable), from UIServices.
+        private IPlayRules rules = PlayRules.Normal;
+
+        public void Initialize(UIServices ui) => rules = ui.PlayRules ?? PlayRules.Normal;
 
         // Fill the screen with one card per offered perk. Never called with an empty list: PerkSelection-
         // State skips the whole step instead, so there is no "and if there are none" state to draw. It
@@ -80,7 +85,28 @@ namespace LittlePeeps
                 cards.Add(card);
             }
 
+            LockUnpickable();
             LayOut();
+        }
+
+        // The cards the rules hold back stay on screen but cannot be taken — unless that would leave none: the
+        // pick must keep an answer.
+        private void LockUnpickable()
+        {
+            bool any = false;
+            foreach (var card in cards) any |= rules.IsPerkPickable(card.Perk);
+            if (!any) return;
+
+            foreach (var card in cards)
+                if (!rules.IsPerkPickable(card.Perk)) card.SetInteractable(false);
+        }
+
+        // The card of `perk` while the screen shows it, else null — for a pointer (TutorialPointerUI).
+        public RectTransform CardRect(PerkDef perk)
+        {
+            foreach (var card in cards)
+                if (card != null && card.Perk == perk) return (RectTransform)card.transform;
+            return null;
         }
 
         public void Hide()

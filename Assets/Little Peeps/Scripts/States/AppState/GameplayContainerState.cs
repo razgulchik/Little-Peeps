@@ -42,14 +42,29 @@ namespace LittlePeeps
         // the first age's expansion and the cost never rose. Ask for CurrentRun at the moment it is used.
         private readonly RunManager runManager;
 
+        // What the game may do right now: whether the offering clock runs and may end, whether an age can be
+        // bought (IPlayRules). The game's own answers when none are handed in.
+        private readonly IPlayRules rules;
+
+        // The first run's guide: ticked here, through every screen of the game, and its messages over normal
+        // play are a state of this machine (TutorialWindowState) — opened, like the owed perk picks, only from
+        // normal play. Null in a scene without one.
+        private readonly TutorialDirector tutorial;
+        private readonly TutorialWindowState tutorialWindowState;
+
         public GameplayContainerState(StateMachine innerFsm, PlayingState playingState,
                                       PerkSelectionState perkSelectionState,
                                       AgeSystem ageSystem, AgeSequencer ageSequencer,
                                       ResourceSystem resourceSystem, IslandSystem islandSystem,
                                       ZoneSelectionUI zoneSelectionUI, RunManager runManager,
                                       OfferingSystem offerings = null, OfferingEndState offeringEndState = null,
-                                      PauseState pauseState = null, MetaUpgradesState metaUpgradesState = null)
+                                      PauseState pauseState = null, MetaUpgradesState metaUpgradesState = null,
+                                      IPlayRules rules = null, TutorialDirector tutorial = null,
+                                      TutorialWindowState tutorialWindowState = null)
         {
+            this.rules = rules ?? PlayRules.Normal;
+            this.tutorial = tutorial;
+            this.tutorialWindowState = tutorialWindowState;
             this.innerFsm = innerFsm;
             this.playingState = playingState;
             this.perkSelectionState = perkSelectionState;
@@ -90,7 +105,11 @@ namespace LittlePeeps
 
         public void Tick()
         {
+            // The guide first: it may finish a step and ask for its next message in the same frame.
+            if (tutorial != null) tutorial.Tick();
+
             TryOpenStartPerkPick();
+            TryOpenTutorialWindow();
             TickPlayTime();
             TickRunTime();
             TickOffering();
@@ -127,11 +146,15 @@ namespace LittlePeeps
         // Run the cycle's clock, and end the cycle when it runs out — only in normal play, after the owed
         // start picks (those leave normal play, and the check below then waits for the way back). The end of
         // a cycle stops the game and asks: offer, or accept the gods' wrath.
+        //
+        // The play rules can stop the clock (a first run's island is built before the gods start counting), or
+        // hold it a step short of the end until the offering can be paid (IPlayRules.OfferingMayEnd).
         private void TickOffering()
         {
             if (offerings == null || innerFsm.Current != playingState) return;
+            if (!rules.OfferingClockRuns) return;
 
-            offerings.Advance(Time.deltaTime);
+            offerings.Advance(Time.deltaTime, rules.OfferingMayEnd(offerings.CanOffer));
             if (!offerings.IsOver) return;
 
             if (offeringEndState != null) innerFsm.ChangeState(offeringEndState);
@@ -159,6 +182,15 @@ namespace LittlePeeps
             innerFsm.ChangeState(perkSelectionState.ForOwedPick());
         }
 
+        // The guide's message over normal play, when it has one (TutorialDirector.HasPendingWindow). Normal play
+        // only, by the rule of the owed picks: a message must not cut into another screen — it waits for the way
+        // back. Over the screens that ask something the guide speaks over them itself, frozen as they are.
+        private void TryOpenTutorialWindow()
+        {
+            if (tutorial == null || tutorialWindowState == null || innerFsm.Current != playingState) return;
+            if (tutorial.HasPendingWindow) innerFsm.Push(tutorialWindowState);
+        }
+
         // The back key: from normal play it opens the pause, and on the pause it is the pause's own step back
         // (a question, the settings, then the pause itself). Both here, in one handler, rather than the pause
         // listening for itself: two listeners of one key would each see the other's change within the same
@@ -184,7 +216,7 @@ namespace LittlePeeps
         private void OnAgeAdvanceRequested(AgeAdvanceRequestedEvent _)
         {
             if (innerFsm.Current != playingState) return;
-            if (ageSystem == null || !ageSystem.CanAdvance) return;
+            if (ageSystem == null || !ageSystem.CanAdvance || !rules.CanAdvanceAge) return;
 
             // Read the run HERE, not in the constructor — see the runManager field.
             var run = runManager != null ? runManager.CurrentRun : null;

@@ -3057,6 +3057,7 @@ MonoBehaviour:
   cameraController: {fileID: 1766505765}
   zonePreview: {fileID: 548361979}
   placementController: {fileID: 669469167}
+  tutorial: {fileID: 11400000, guid: a670feb0ac8347d8bd63d754520df97a, type: 2}
   testMode: {fileID: 100105674}
 --- !u!4 &644132715
 Transform:

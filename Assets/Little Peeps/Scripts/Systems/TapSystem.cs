@@ -63,14 +63,23 @@ namespace LittlePeeps
         public void Push(IReadOnlyList<Unit> units)
         {
             float speedMult = BoostMultiplier;
+            int boosted = 0, sentHomeCount = 0;
 
             for (int i = 0; i < units.Count; i++)
             {
                 // A refilling tap leaves nobody tired, so it has nobody to send home.
                 var unit = units[i];
                 bool sentHome = !refreshStamina && unit.IsTired && unit.TryGoHome();
-                if (!sentHome) unit.Boost(speedMult, boostDuration, refreshStamina);
+                if (sentHome) sentHomeCount++;
+                else
+                {
+                    unit.Boost(speedMult, boostDuration, refreshStamina);
+                    boosted++;
+                }
             }
+
+            if (units.Count > 0)
+                EventBus<PeepsTappedEvent>.Publish(new PeepsTappedEvent { Boosted = boosted, SentHome = sentHomeCount });
 
             PlayTapSounds(units);
         }

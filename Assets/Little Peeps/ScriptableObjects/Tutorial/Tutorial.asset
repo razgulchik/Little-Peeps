@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82d724d8485344dcb76e737d892803a6, type: 3}
+  m_Name: Tutorial
+  m_EditorClassIdentifier: 
+  startConfig: {fileID: 11400000, guid: 839080d48a424b2580cd3db599471d1c, type: 2}
+  launchAlong:
+  - {fileID: 11400000, guid: 42c2b62f2a4f8894ab418aa62750d82f, type: 2}
+  - {fileID: 11400000, guid: 38dd3e8dcf19226de235374c68f5224c, type: 2}
+  launchReach: 6
+  launchCorridor: 1.5
+  hurryPace: 2
+  hurryRamp: 1
+  tapsToLearn: 3
+  staminaAfterTaps: 5
+  tiredSlowdown: 1
+  wheat: {fileID: 11400000, guid: 44998d81fa4dae248ac9c700d7e5ffbe, type: 2}
+  wheatSource: {fileID: 11400000, guid: 31767cd1cafbb69428e75771e561bfa0, type: 2}
+  bamboo: {fileID: 11400000, guid: e8800f7bf20c441a8c6d50679298d0aa, type: 2}
+  foodPatience: 45
+  timeBarPointer: 6
+  holdPatience: 15
+  perkOffer:
+  - {fileID: 11400000, guid: 08e9593235c545e6a04c51a5583d1fd9, type: 2}
+  - {fileID: 11400000, guid: 6e4212509c8bf024e85058c41190bfa9, type: 2}
+  - {fileID: 11400000, guid: f4581ab57e205334d8654a84f30ec259, type: 2}
+  perkTarget: {fileID: 11400000, guid: 08e9593235c545e6a04c51a5583d1fd9, type: 2}
+  zone: {fileID: 11400000, guid: 38496702b3b0e046ac5d798bdc0c81c8, type: 2}
+  wisdoms:
+  - {fileID: 11400000, guid: e6e836f729b609b45a2d945b6caeeca0, type: 2}
+  - {fileID: 11400000, guid: 668a41f5b82717241842434837389fc6, type: 2}

@@ -131,6 +131,31 @@ namespace LittlePeeps
 
             saveSystem.DeleteSave();
             saveSystem.DiscardRun();
+
+            // Having seen the first run's guide outlives the reset (MetaContext.tutorialSeen) — and the file it
+            // was kept in has just been deleted with the rest.
+            if (metaContext != null && metaContext.tutorialSeen) SaveProfile();
+        }
+
+        // --- The first run's guide (TutorialDirector). The flags live in the profile; see MetaContext. ---
+
+        public bool TutorialDone => metaContext != null && metaContext.tutorialDone;
+        public bool TutorialSeen => metaContext != null && metaContext.tutorialSeen;
+
+        public void MarkTutorialSeen()
+        {
+            if (metaContext == null || metaContext.tutorialSeen) return;
+            metaContext.tutorialSeen = true;
+            SaveProfile();
+        }
+
+        // Finished or skipped: the next fresh run is an ordinary one. Seen with it — a guide skipped is a guide seen.
+        public void MarkTutorialDone()
+        {
+            if (metaContext == null || (metaContext.tutorialDone && metaContext.tutorialSeen)) return;
+            metaContext.tutorialDone = true;
+            metaContext.tutorialSeen = true;
+            SaveProfile();
         }
 
         // --- Spending. The rules live in MetaContext; these pass the def's id and price. ---

@@ -62,6 +62,9 @@ namespace LittlePeeps
         private SellTool sellTool;
         private IPlacementTool tool;
 
+        // What may be taken and where it may go (IPlayRules), from GameBootstrap. The game's own answers until then.
+        private IPlayRules rules = PlayRules.Normal;
+
         private bool active;
 
         // A build card or the sell tool is in hand: the next press in the world is placement's.
@@ -100,6 +103,13 @@ namespace LittlePeeps
             gridOverlay.Hide();
         }
 
+        // The play rules every tool works under, handed over once by GameBootstrap.
+        public void UseRules(IPlayRules playRules)
+        {
+            rules = playRules ?? PlayRules.Normal;
+            if (context != null) context.Rules = rules;
+        }
+
         // Take a structure into the hand (a build card asks). Null is the empty hand, as PutDown.
         public void Select(StructureDef def)
         {
@@ -110,6 +120,7 @@ namespace LittlePeeps
             }
 
             if (!active) return;   // outside normal play nothing can be taken
+            if (!rules.IsBuildable(def)) return;   // a card the rules put away cannot be taken by any route
             EnsureTools();
             SwitchTo(new PlaceTool(context, def), def);
         }
@@ -117,7 +128,7 @@ namespace LittlePeeps
         // Take the sell tool into the hand (the sell button or its key asks).
         public void SelectSell()
         {
-            if (!active) return;
+            if (!active || !rules.CanSell) return;
             EnsureTools();
             SwitchTo(sellTool);
         }
@@ -149,7 +160,7 @@ namespace LittlePeeps
             if (context != null) return;
 
             visuals.Init(structureSystem, soundSystem);
-            context = new PlacementContext(islandSystem, structureSystem, resourceSystem, visuals);
+            context = new PlacementContext(islandSystem, structureSystem, resourceSystem, visuals) { Rules = rules };
             sellTool = new SellTool(context);
             sellTool.Sold += () => Sold?.Invoke();
 

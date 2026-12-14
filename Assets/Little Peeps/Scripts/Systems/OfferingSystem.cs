@@ -117,11 +117,37 @@ namespace LittlePeeps
 
         // Run the clock. Stops at the end of the cycle rather than past it: what happens then is the
         // caller's to decide, and the clock must still read "time's up" when it does.
-        public void Advance(float deltaTime)
+        //
+        // `mayEnd` false (a play rule: IPlayRules.OfferingMayEnd) — the step that would end the cycle is not
+        // taken: the clock stands where it is, a frame short of the end, the bar in its last year, until it
+        // may. Held says it is standing there.
+        public void Advance(float deltaTime, bool mayEnd = true)
         {
+            Held = false;
             if (!IsActive || deltaTime <= 0f) return;
-            run.offeringElapsed = System.Math.Min(run.offeringElapsed + deltaTime, Duration);
+
+            double next = System.Math.Min(run.offeringElapsed + deltaTime, Duration);
+            if (!mayEnd && next >= Duration)
+            {
+                Held = true;
+                return;
+            }
+
+            run.offeringElapsed = next;
         }
+
+        // Move the clock on so that no more than `secondsLeft` of the cycle remain — a directed start (the first
+        // run's guide). Never back: a cycle already further on keeps its time.
+        public void LeaveAtMost(float secondsLeft)
+        {
+            if (!IsActive) return;
+
+            double at = Duration - (double)Mathf.Max(0f, secondsLeft);
+            if (at > run.offeringElapsed) run.offeringElapsed = at;
+        }
+
+        // The clock was held short of the end on its last Advance (see there).
+        public bool Held { get; private set; }
 
         // Pay the whole quota out of the stock. False — and nothing spent — when it cannot be paid in full.
         // A paid offering then hands back whatever share of it the run's refunds cover (StatId.OfferingRefund):

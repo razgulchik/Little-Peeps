@@ -58,6 +58,11 @@ namespace LittlePeeps
         // RunContext.chosenZoom. A file from before it reads as NotChosen: the view follows the age, as it did.
         public int chosenZoom = RunContext.NotChosen;
 
+        // RunContext.tutorialStep and tutorialStart. A file from before them reads as a run nobody guides, built
+        // from the usual start config — which every run before them was.
+        public int tutorialStep = RunContext.NoTutorial;
+        public bool tutorialStart;
+
         public string checksum = "";
     }
 

@@ -273,6 +273,34 @@ namespace LittlePeeps.Tests
             Assert.That(run.chosenZoom, Is.EqualTo(RunContext.NotChosen));
         }
 
+        // A guided first run left midway: its step and its start come back, so Continue picks up where it was.
+        [Test]
+        public void TheFirstRunsStep_RoundTrips()
+        {
+            var sample = Sample();
+            sample.tutorialStep = 5;
+            sample.tutorialStart = true;
+
+            Assert.That(RunFile.TryRead(RunFile.ToJson(sample), out RunSnapshot run, out string problem), Is.True, problem);
+            Assert.That(run.tutorialStep, Is.EqualTo(5));
+            Assert.That(run.tutorialStart, Is.True);
+        }
+
+        // A run saved before the guide existed was never guided: no step, the usual start.
+        [Test]
+        public void AFileFromBeforeTheFirstRunsGuide_ReadsAsUnguided()
+        {
+            string older = System.Text.RegularExpressions.Regex.Replace(RunFile.ToJson(Sample()), ",\"tutorialStep\":-?\\d+", "");
+            older = System.Text.RegularExpressions.Regex.Replace(older, ",\"tutorialStart\":(true|false)", "");
+            older = System.Text.RegularExpressions.Regex.Replace(older, "\"checksum\":\"[0-9a-f]+\"", "\"checksum\":\"\"");
+            Assume.That(older, Does.Not.Contain("tutorial"));
+            older = older.Replace("\"checksum\":\"\"", $"\"checksum\":\"{SafeFile.Checksum(older)}\"");
+
+            Assert.That(RunFile.TryRead(older, out RunSnapshot run, out string problem), Is.True, problem);
+            Assert.That(run.tutorialStep, Is.EqualTo(RunContext.NoTutorial));
+            Assert.That(run.tutorialStart, Is.False);
+        }
+
         [Test]
         public void AnOtherVersion_IsRefusedAsSuch()
         {

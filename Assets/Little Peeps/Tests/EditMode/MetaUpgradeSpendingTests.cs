@@ -164,6 +164,18 @@ namespace LittlePeeps.Tests
             Assert.That(meta.FreePoints, Is.Zero);
         }
 
+        // The first run is owed again after a reset, but Skip stays on offer: the player has seen it.
+        [Test]
+        public void ResetProgress_OwesTheFirstRunAgain_ButRemembersItWasSeen()
+        {
+            var meta = new MetaContext { tutorialDone = true, tutorialSeen = true };
+
+            meta.ResetProgress();
+
+            Assert.That(meta.tutorialDone, Is.False);
+            Assert.That(meta.tutorialSeen, Is.True);
+        }
+
         // A wisdom renamed or removed since the save: what it held is free again, the rest stays taken.
         [Test]
         public void ForgetUnknown_FreesWhatAGoneUpgradeHeld()

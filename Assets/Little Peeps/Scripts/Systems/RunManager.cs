@@ -48,6 +48,30 @@ namespace LittlePeeps
         // play session: the scene keeps the real one.
         public void UseStartConfig(StartConfigDef config) => startConfig = config;
 
+        // The first run's own start (TutorialDef.startConfig): its island, its resources. A fresh run is built
+        // from it, and marked as the guide's (RunContext.tutorialStep), while `isDue` says the guide is still
+        // owed — GameBootstrap asks the profile. A run built from it is read back with it too, whatever the
+        // guide has done since (RunContext.tutorialStart).
+        private StartConfigDef tutorialStartConfig;
+        private Func<bool> tutorialDue;
+
+        public void UseTutorialStart(StartConfigDef config, Func<bool> isDue)
+        {
+            tutorialStartConfig = config;
+            tutorialDue = isDue;
+        }
+
+        // The config a fresh run is built from: the guide's while it is owed, else the usual one.
+        private StartConfigDef ConfigForNewRun(out bool tutorial)
+        {
+            tutorial = tutorialStartConfig != null && tutorialDue != null && tutorialDue();
+            return tutorial ? tutorialStartConfig : startConfig;
+        }
+
+        // The config a saved run was built from — see tutorialStartConfig.
+        private StartConfigDef ConfigOf(RunSnapshot save) =>
+            save.tutorialStart && tutorialStartConfig != null ? tutorialStartConfig : startConfig;
+
         // Create a fresh RunContext and re-generate the island.
         // Also the prestige entry point: it tears the previous run down FIRST, so there is exactly one
         // way to start a run and it can never be the one that leaks. On the very first call (from
@@ -63,16 +87,21 @@ namespace LittlePeeps
 
             CurrentRun = new RunContext();   // starts in RunContext.FirstAge
 
+            // The first run is the guide's, on its own island; every other one starts from the usual config.
+            StartConfigDef config = ConfigForNewRun(out bool tutorial);
+            CurrentRun.tutorialStart = tutorial;
+            CurrentRun.tutorialStep = tutorial ? 0 : RunContext.NoTutorial;
+
             // Seed the run's starting state from the StartConfig. Everything below only holds a
             // reference to CurrentRun (stats/resources) and reads lazily, so populating it here —
             // before those systems initialise — is order-safe. A missing config is tolerated: the
             // run boots with an empty bonus layer, zero resources and a random-seed default island.
-            if (startConfig != null)
+            if (config != null)
             {
                 // Bonus layer: config baseline first; ages/perks add theirs in-run.
-                CurrentRun.stats.Add(startConfig.startingModifiers);
-                SeedStartingResources();
-                GrantStartingUpgrades();
+                CurrentRun.stats.Add(config.startingModifiers);
+                SeedStartingResources(config);
+                GrantStartingUpgrades(config);
             }
 
             // Then the meta perks bought with prestige — a run-start bonus like the config's, so it goes
@@ -86,14 +115,14 @@ namespace LittlePeeps
 
             // The run's seed — the config's when it names one (a test island), else a fresh one — is chosen HERE,
             // not by the island: every roll of the run is derived from it too (RunContext.seed).
-            int seed = startConfig != null ? startConfig.islandSeed : 0;
+            int seed = config != null ? config.islandSeed : 0;
             if (seed == 0) seed = UnityEngine.Random.Range(1, int.MaxValue);
             CurrentRun.seed = seed;
 
             // The island brings its own starting content (house, pier, food, wood, and what a meta perk adds)
             // through StructureSystem.
-            if (startConfig != null) islandSystem.GenerateForRun(seed, startConfig.islandRules, startConfig.startBiome, startConfig.house, startConfig.pier, CurrentRun.startStructures);
-            else                     islandSystem.GenerateForRun(seed);
+            if (config != null) islandSystem.GenerateForRun(seed, config.islandRules, config.startBiome, config.house, config.pier, CurrentRun.startStructures);
+            else                islandSystem.GenerateForRun(seed);
 
             // Last: the run is fully built, so observers that cache the context can safely re-bind.
             // On the FIRST run this reaches nobody — GameBootstrap.Awake publishes it before the other
@@ -137,9 +166,9 @@ namespace LittlePeeps
 
         // Fill CurrentRun.resources from the config's starting amounts, before ResourceSystem.Initialize
         // reads them. Types not listed stay absent → ResourceSystem defaults them to 0.
-        private void SeedStartingResources()
+        private void SeedStartingResources(StartConfigDef config)
         {
-            var list = startConfig.startingResources;
+            var list = config.startingResources;
             if (list == null) return;
             for (int i = 0; i < list.Count; i++)
             {
@@ -149,9 +178,9 @@ namespace LittlePeeps
         }
 
         // The meta perks the config itself gives. After its resources: a meta perk adds to those.
-        private void GrantStartingUpgrades()
+        private void GrantStartingUpgrades(StartConfigDef config)
         {
-            var list = startConfig.startingUpgrades;
+            var list = config.startingUpgrades;
             if (list == null) return;
             for (int i = 0; i < list.Count; i++) CurrentRun.Grant(list[i]);
         }
@@ -179,6 +208,8 @@ namespace LittlePeeps
                 freeAgesLeft = run.freeAgesLeft,
                 tiredGoHome = run.tiredGoHome,
                 chosenZoom = run.chosenZoom,
+                tutorialStep = run.tutorialStep,
+                tutorialStart = run.tutorialStart,
             };
 
             foreach (var section in generator.Sections) save.sections.Add(IslandSnapshot.Save(section));
@@ -248,18 +279,21 @@ namespace LittlePeeps
             run.freeAgesLeft = Mathf.Max(0, save.freeAgesLeft);
             run.tiredGoHome = save.tiredGoHome;
             run.chosenZoom = Mathf.Max(RunContext.NotChosen, save.chosenZoom);
+            run.tutorialStep = Mathf.Max(RunContext.NoTutorial, save.tutorialStep);
+            run.tutorialStart = save.tutorialStart;
+            StartConfigDef config = ConfigOf(save);
 
             var missing = new List<string>();
             ReadAmounts(save.resources, run.resources, missing);
             ReadAmounts(save.harvested, run.harvested, missing);
-            RebuildStats(run, save, missing);
+            RebuildStats(run, save, config, missing);
 
             resourceSystem.Initialize(run);
             structureSystem.Initialize(run);
             spawnSystem.Initialize(run);
 
-            if (!islandSystem.TryRestoreForRun(save.seed, startConfig != null ? startConfig.islandRules : null,
-                                               startConfig != null ? startConfig.startBiome : null, save.sections,
+            if (!islandSystem.TryRestoreForRun(save.seed, config != null ? config.islandRules : null,
+                                               config != null ? config.startBiome : null, save.sections,
                                                out string problem))
             {
                 Debug.LogError($"[RunManager] the saved run cannot be continued: {problem}. A new run starts instead.",
@@ -295,13 +329,13 @@ namespace LittlePeeps
         // meta perks add only their stats (GlobalUpgradeDef.AddStats) — their one-time grants are already in
         // the saved numbers — and the perks replay level by level, which also reopens the structures they
         // unlock.
-        private void RebuildStats(RunContext run, RunSnapshot save, List<string> missing)
+        private void RebuildStats(RunContext run, RunSnapshot save, StartConfigDef config, List<string> missing)
         {
-            if (startConfig != null) run.stats.Add(startConfig.startingModifiers);
+            if (config != null) run.stats.Add(config.startingModifiers);
 
             foreach (string id in save.upgrades)
             {
-                var upgrade = FindUpgrade(id);
+                var upgrade = FindUpgrade(id, config);
                 if (upgrade == null) { missing.Add($"meta perk '{id}'"); continue; }
                 if (run.upgrades.Contains(upgrade)) continue;
 
@@ -376,13 +410,13 @@ namespace LittlePeeps
         private StructureDef FindStructure(string id) =>
             structureCatalogue != null ? structureCatalogue.Find(id) : null;
 
-        // The meta perks a run can hold come from the profile's catalogue or from the start config.
-        private GlobalUpgradeDef FindUpgrade(string id)
+        // The meta perks a run can hold come from the profile's catalogue or from the start config it was built from.
+        private GlobalUpgradeDef FindUpgrade(string id, StartConfigDef config)
         {
             var found = metaUpgrades != null ? metaUpgrades.FindUpgrade(id) : null;
-            if (found != null || startConfig == null || startConfig.startingUpgrades == null) return found;
+            if (found != null || config == null || config.startingUpgrades == null) return found;
 
-            foreach (var upgrade in startConfig.startingUpgrades)
+            foreach (var upgrade in config.startingUpgrades)
                 if (upgrade != null && upgrade.id == id) return upgrade;
             return null;
         }

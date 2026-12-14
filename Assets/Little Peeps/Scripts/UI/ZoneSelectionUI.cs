@@ -44,6 +44,7 @@ namespace LittlePeeps
         // camera the view stays where the player left it.
         private ZonePreviewOverlay preview;          // draws the offers on the island
         private CameraController cameraController;   // widened to reach the offers, sent to the hovered one
+        private IPlayRules rules = PlayRules.Normal; // which cards can be picked (IPlayRules.IsZonePickable)
 
         private readonly List<ZoneCardUI> cards = new();
         private ZoneOffer focused;
@@ -52,6 +53,16 @@ namespace LittlePeeps
         {
             preview = ui.ZonePreviewOverlay;
             cameraController = ui.CameraController;
+            rules = ui.PlayRules ?? PlayRules.Normal;
+        }
+
+        // The card of the offer in `biome` while the screen shows it, else null — for a pointer
+        // (TutorialPointerUI).
+        public RectTransform CardRect(BiomeDef biome)
+        {
+            foreach (var card in cards)
+                if (card != null && card.Offer != null && card.Offer.Biome == biome) return (RectTransform)card.transform;
+            return null;
         }
 
         // Fill the screen with one card per offer. Never called with an empty list: ZoneSelectionState
@@ -82,6 +93,29 @@ namespace LittlePeeps
             // Nothing drawn until a card is pointed at — and the cards were just made, so this only
             // clears whatever the previous choice left behind.
             SetFocus(null);
+
+            LockUnpickable();
+        }
+
+        // The cards the rules hold back stay on screen, to be looked at, but cannot be picked — unless that would
+        // leave none: the age is paid for and must grow somewhere. When the rules leave exactly one, it is the
+        // one the player is shown, as if pointed at.
+        private void LockUnpickable()
+        {
+            ZoneCardUI only = null;
+            int pickable = 0;
+            foreach (var card in cards)
+            {
+                if (!rules.IsZonePickable(card.Offer)) continue;
+                pickable++;
+                only = card;
+            }
+            if (pickable == 0 || pickable == cards.Count) return;
+
+            foreach (var card in cards)
+                if (!rules.IsZonePickable(card.Offer)) card.SetInteractable(false);
+
+            if (pickable == 1) OnCardHovered(only.Offer);
         }
 
         public void Hide()

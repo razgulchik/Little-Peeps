@@ -81,6 +81,12 @@ namespace LittlePeeps
         // (Unit.IsOnField tells them apart). For a construction site looking for the units standing on its spot.
         public IReadOnlyList<Unit> ActiveUnits => unitSystem != null ? unitSystem.ActiveUnits : System.Array.Empty<Unit>();
 
+        // What the units and the houses of this system may do right now (IPlayRules): whether stamina drains,
+        // where a house launches. Handed over once by GameBootstrap; the game's own answers until then.
+        public IPlayRules Rules { get; private set; } = PlayRules.Normal;
+
+        public void UseRules(IPlayRules rules) => Rules = rules ?? PlayRules.Normal;
+
         // Injected by RunManager.StartNewRun so units spawned this run carry the run's stat sheet.
         //
         // Also the ONE subscription to that sheet. A house's capacity is materialised into slots at
@@ -139,6 +145,8 @@ namespace LittlePeeps
         // tries again. Going home keeps the unit active, so the list is safe to walk in place.
         private void RescueStuckUnits()
         {
+            if (!Rules.TiredWalkIn) return;   // it waits for the player's tap instead
+
             var units = unitSystem.ActiveUnits;
             for (int i = 0; i < units.Count; i++)
             {

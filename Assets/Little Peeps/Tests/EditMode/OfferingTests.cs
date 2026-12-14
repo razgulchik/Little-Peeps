@@ -223,6 +223,58 @@ namespace LittlePeeps.Tests
             var formula = new PrestigeFormula { minutesPerInterval = 5f, pointsPerInterval = 1 };
             Assert.That(formula.TimePoints(run), Is.EqualTo(2), $"{run.playSeconds:0.0000} s played");
         }
+
+        // The first run holds a short offering at its last moment (IPlayRules.OfferingMayEnd): however long it
+        // is held, the cycle is not over, and it ends on the first frame it is let go.
+        [Test]
+        public void AHeldCycle_NeverEnds_UntilItIsLetGo()
+        {
+            var run = new RunContext();
+            var offerings = go.AddComponent<OfferingSystem>();
+            offerings.UseSchedule(schedule);
+            offerings.Initialize(run);
+
+            for (int frame = 0; frame < 3000; frame++) offerings.Advance(0.1f, mayEnd: false);   // 300 s; the cycle is 90
+
+            Assert.That(offerings.IsOver, Is.False);
+            Assert.That(offerings.Held, Is.True);
+
+            offerings.Advance(0.1f);
+
+            Assert.That(offerings.IsOver, Is.True);
+            Assert.That(offerings.Held, Is.False);
+        }
+
+        // The first run starts its first cycle late (TutorialDirector): the clock is moved on to the time asked
+        // for, and the cycle then runs out that much later.
+        [Test]
+        public void LeaveAtMost_MovesTheClockOn_ToTheTimeLeftAskedFor()
+        {
+            var run = new RunContext();
+            var offerings = go.AddComponent<OfferingSystem>();
+            offerings.UseSchedule(schedule);
+            offerings.Initialize(run);
+
+            offerings.LeaveAtMost(45f);
+
+            Assert.That(offerings.TimeLeft, Is.EqualTo(45f).Within(1e-3f));
+            Assert.That(offerings.IsOver, Is.False);
+        }
+
+        // A run picked up again with less time left keeps it: the clock is never turned back.
+        [Test]
+        public void LeaveAtMost_NeverTurnsTheClockBack()
+        {
+            var run = new RunContext();
+            var offerings = go.AddComponent<OfferingSystem>();
+            offerings.UseSchedule(schedule);
+            offerings.Initialize(run);
+            offerings.Advance(70f);
+
+            offerings.LeaveAtMost(45f);
+
+            Assert.That(offerings.TimeLeft, Is.EqualTo(offerings.Duration - 70f).Within(1e-3f));
+        }
     }
 
     // The end-of-cycle window freezes the game and waits, so a path that reaches it with no way to answer

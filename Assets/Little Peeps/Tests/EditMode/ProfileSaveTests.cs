@@ -41,6 +41,51 @@ namespace LittlePeeps.Tests
         }
 
         [Test]
+        public void RoundTrip_KeepsTheFirstRunFlags()
+        {
+            var meta = Sample();
+            meta.tutorialDone = true;
+            meta.tutorialSeen = true;
+
+            Assert.That(ProfileFile.TryRead(ProfileFile.ToJson(meta), out MetaContext read, out string problem), Is.True,
+                        problem);
+            Assert.That(read.tutorialDone, Is.True);
+            Assert.That(read.tutorialSeen, Is.True);
+        }
+
+        // Version 1 as a game from before the first run's guide wrote it: its own fields, its own checksum.
+        private static string Version1(int prestigePoints)
+        {
+            var old = new ProfileFile.DataV1 { version = 1, prestigePoints = prestigePoints, agePointsAwarded = 2 };
+            old.upgrades.Add(new ProfileFile.Upgrade { id = "magnet", points = 1 });
+            old.checksum = SafeFile.Checksum(UnityEngine.JsonUtility.ToJson(old));
+            return UnityEngine.JsonUtility.ToJson(old, prettyPrint: true);
+        }
+
+        // Its player has played before the guide existed: the guide is still owed, with Skip on offer.
+        [Test]
+        public void AVersion1Profile_ReadsAsSeen_ButNotDone()
+        {
+            Assert.That(ProfileFile.TryRead(Version1(5), out MetaContext read, out string problem), Is.True, problem);
+
+            Assert.That(read.prestigePoints, Is.EqualTo(5));
+            Assert.That(read.globalUpgrades["magnet"], Is.EqualTo(1));
+            Assert.That(read.tutorialSeen, Is.True);
+            Assert.That(read.tutorialDone, Is.False);
+        }
+
+        [Test]
+        public void AVersion1Profile_StillHasItsChecksumChecked()
+        {
+            string json = Version1(5);
+            string edited = json.Replace("\"prestigePoints\": 5", "\"prestigePoints\": 50");
+            Assume.That(edited, Is.Not.EqualTo(json), "the edit must land for the test to mean anything");
+
+            Assert.That(ProfileFile.TryRead(edited, out _, out string problem), Is.False);
+            Assert.That(problem, Does.Contain("checksum"));
+        }
+
+        [Test]
         public void AChangedNumber_FailsTheChecksum()
         {
             string json = ProfileFile.ToJson(Sample());

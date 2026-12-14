@@ -72,6 +72,42 @@ namespace LittlePeeps
             return true;
         }
 
+        // The exit whose heading is nearest `toward` (unit length), taken as it is — no jitter: a launch someone
+        // aims (IPlayRules.TryLaunchDirection, the first run's house sending its peep along the bushes). False
+        // when the structure is sealed in, as TryPickExit.
+        public static bool TryPickExitToward(IslandGrid grid, Vector2Int origin, Footprint footprint, int border,
+                                             List<Vector2> buffer, float clearance, Vector2 toward,
+                                             out Vector2 point, out Vector2 dir)
+        {
+            CollectAllowedDirections(grid, origin, footprint, border, buffer);
+            if (buffer.Count == 0)
+            {
+                point = dir = Vector2.zero;
+                return false;
+            }
+
+            dir = buffer[Nearest(buffer, toward)];
+            point = ExitPoint(grid, origin, footprint, dir, clearance);
+            return true;
+        }
+
+        // The index of the direction in `dirs` closest to `toward`; the first of equals. `dirs` is not empty.
+        public static int Nearest(List<Vector2> dirs, Vector2 toward)
+        {
+            int best = 0;
+            float bestDot = float.NegativeInfinity;
+            for (int i = 0; i < dirs.Count; i++)
+            {
+                float dot = Vector2.Dot(dirs[i], toward);
+                if (dot > bestDot)
+                {
+                    bestDot = dot;
+                    best = i;
+                }
+            }
+            return best;
+        }
+
         // Is `cell` (grid coordinates) an exit of the structure at `origin` — see the header for what that
         // takes. Any cell may be asked: one inside the territory, or not touching it, is simply no exit.
         public static bool IsOpenExit(IslandGrid grid, Vector2Int origin, Footprint footprint, int border, Vector2Int cell)

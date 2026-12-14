@@ -132,6 +132,16 @@ namespace LittlePeeps
         public const int NotChosen = -1;
         public int chosenZoom = NotChosen;
 
+        // The first run's guide (TutorialDirector): the step it is on, NoTutorial for a run it does not guide —
+        // every run but the first, and the first one once it is skipped or finished. Saved with the run, so a
+        // continued run picks the step up again.
+        public const int NoTutorial = -1;
+        public int tutorialStep = NoTutorial;
+
+        // Whether the run was built from the guide's own start config (its island, RunManager.UseTutorialStart) —
+        // kept when the guide lets the run go, since that island is what a saved run is read back with.
+        public bool tutorialStart;
+
         // Structures that stand on the start island beside the house and the pier, from StartStructureUpgradeDef.
         // Read once, as the island is generated (RunManager.StartNewRun).
         public List<StructureDef> startStructures = new();

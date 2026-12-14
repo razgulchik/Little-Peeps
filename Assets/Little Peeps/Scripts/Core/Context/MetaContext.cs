@@ -29,6 +29,12 @@ namespace LittlePeeps
         public int agePointsAwarded;
         public int harvestPointsAwarded;
 
+        // The first run's guide (TutorialDirector). Done: it was finished or skipped, so a fresh run is an
+        // ordinary one — Reset Progress owes it again. Seen: its first message has been shown on this profile, so
+        // from then on that message offers Skip — Reset Progress keeps it: a player who resets has seen the game.
+        public bool tutorialDone;
+        public bool tutorialSeen;
+
         // Keyed by GlobalUpgradeDef.id: the upgrades taken, each with the points it holds — its price when
         // it was taken. Absent means not taken.
         [NonSerialized] public Dictionary<string, int> globalUpgrades = new();
@@ -51,13 +57,15 @@ namespace LittlePeeps
         }
 
         // Settings → Reset Progress: back to a profile that has never played — no points, no records, nothing
-        // taken. IN PLACE, not by replacing the object: PrestigeSystem holds this one, and a fresh instance
-        // would leave it banking into and reading from the old.
+        // taken, the first run's guide owed again. IN PLACE, not by replacing the object: PrestigeSystem holds
+        // this one, and a fresh instance would leave it banking into and reading from the old. Having SEEN the
+        // guide survives it (tutorialSeen).
         public void ResetProgress()
         {
             prestigePoints = 0;
             agePointsAwarded = 0;
             harvestPointsAwarded = 0;
+            tutorialDone = false;
 
             globalUpgrades ??= new Dictionary<string, int>();
             globalUpgrades.Clear();

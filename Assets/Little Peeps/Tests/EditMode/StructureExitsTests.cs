@@ -564,5 +564,55 @@ namespace LittlePeeps.Tests
             Assert.AreEqual(4, dirs.Count);
             AssertLacks(new Vector2(99f, 99f), "stale content from a previous launch");
         }
+
+        // --- an aimed launch: the open side nearest the heading, taken as it is -----------------------
+        // The first run's house sends its peep along the bushes (IPlayRules.TryLaunchDirection).
+
+        [Test]
+        public void PickExitToward_TakesTheOpenSideNearestTheHeading_Unturned()
+        {
+            var grid = TestIsland.Square(-5, 5);
+
+            bool picked = StructureExits.TryPickExitToward(grid, Origin, Footprint.Rect(Size1x1), 0, dirs, Clearance,
+                                                           new Vector2(0.9f, 0.3f).normalized, out var point, out var dir);
+
+            Assert.IsTrue(picked);
+            Assert.That((dir - East).sqrMagnitude, Is.LessThan(1e-6f), $"got {dir}");
+            var centre = grid.OriginToWorldCenter(Origin, Size1x1);
+            Assert.AreEqual(centre.x + 0.5f + Clearance, point.x, 1e-5f, "out through the east wall, plus the clearance");
+            Assert.AreEqual(centre.y, point.y, 1e-5f);
+        }
+
+        [Test]
+        public void PickExitToward_WithThatSideShut_TakesTheNextNearest()
+        {
+            var grid = TestIsland.Square(-5, 5);
+            Occupy(grid, Origin + Vector2Int.right);
+
+            StructureExits.TryPickExitToward(grid, Origin, Footprint.Rect(Size1x1), 0, dirs, Clearance,
+                                             new Vector2(0.9f, 0.3f).normalized, out _, out var dir);
+
+            Assert.That((dir - North).sqrMagnitude, Is.LessThan(1e-6f), $"got {dir}");
+        }
+
+        [Test]
+        public void PickExitToward_SealedIn_IsRefused()
+        {
+            var grid = TestIsland.Square(-5, 5);
+            foreach (var side in new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right })
+                Occupy(grid, Origin + side);
+
+            Assert.IsFalse(StructureExits.TryPickExitToward(grid, Origin, Footprint.Rect(Size1x1), 0, dirs, Clearance,
+                                                            Vector2.right, out _, out _));
+        }
+
+        [Test]
+        public void Nearest_IsTheClosestHeading_TheFirstOfEquals()
+        {
+            var options = new List<Vector2> { North, East, South };
+
+            Assert.AreEqual(1, StructureExits.Nearest(options, East));
+            Assert.AreEqual(0, StructureExits.Nearest(options, new Vector2(1f, 1f).normalized), "north and east tie");
+        }
     }
 }

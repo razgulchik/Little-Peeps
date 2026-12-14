@@ -27,6 +27,7 @@ namespace LittlePeeps
 
         private PlacementController placement;   // from UIServices: the tool in hand
         private ResourceSystem wallet;           // from UIServices: the cards' wallet
+        private IPlayRules rules = PlayRules.Normal;   // from UIServices: which cards may be shown at all
 
         private readonly Dictionary<BuildTab, List<BuildCardUI>> tabCards = new();
         private readonly List<BuildCardUI> cards = new();   // every card spawned so far, whatever its tab
@@ -52,6 +53,7 @@ namespace LittlePeeps
             if (placement != null) placement.ToolChanged -= OnToolChanged;
             placement = ui.PlacementController;
             wallet = ui.ResourceSystem;
+            rules = ui.PlayRules ?? PlayRules.Normal;
             if (placement != null) placement.ToolChanged += OnToolChanged;
 
             run = ui.RunManager != null ? ui.RunManager.CurrentRun : null;
@@ -81,6 +83,7 @@ namespace LittlePeeps
             EventBus<PerkAppliedEvent>.Subscribe(OnPerkApplied);
             EventBus<StructureCountChangedEvent>.Subscribe(OnStructureCountChanged);
             EventBus<ResourceChangedEvent>.Subscribe(OnResourceChanged);
+            EventBus<PlayRulesChangedEvent>.Subscribe(OnRulesChanged);
         }
 
         private void OnDisable()
@@ -93,6 +96,7 @@ namespace LittlePeeps
             EventBus<PerkAppliedEvent>.Unsubscribe(OnPerkApplied);
             EventBus<StructureCountChangedEvent>.Unsubscribe(OnStructureCountChanged);
             EventBus<ResourceChangedEvent>.Unsubscribe(OnResourceChanged);
+            EventBus<PlayRulesChangedEvent>.Unsubscribe(OnRulesChanged);
         }
 
         // Shows the open tab's cards and hides the rest. The tool in hand is left alone: a hidden card stays
@@ -122,7 +126,8 @@ namespace LittlePeeps
             foreach (var card in CardsOf(tab))
             {
                 var def = card.Def;
-                bool hidden = def.hideCardUntilPerk && def.LockState(currentAge, run) == StructureLock.Perk;
+                bool hidden = (def.hideCardUntilPerk && def.LockState(currentAge, run) == StructureLock.Perk)
+                              || !rules.IsBuildable(def);
                 card.gameObject.SetActive(!hidden);
             }
         }
@@ -252,6 +257,24 @@ namespace LittlePeeps
         private void OnPerkApplied(PerkAppliedEvent e)
         {
             if (live && e.Perk is UnlockStructurePerkDef) RefreshCards(refreshLayout: true);
+        }
+
+        // The rules took a card away or gave one back (the first run hands its cards out one at a time). Laid
+        // out now if live, else on waking, which lays the tab out anyway. A card taken away goes out of the hand.
+        private void OnRulesChanged(PlayRulesChangedEvent _)
+        {
+            if (placement != null && placement.HeldStructure != null && !rules.IsBuildable(placement.HeldStructure))
+                placement.PutDown();
+            if (live) RefreshCards(refreshLayout: true);
+        }
+
+        // The card of `def` while it is on screen — its tab open, the rules showing it; null otherwise. For a
+        // pointer that wants to show the player where to click (TutorialPointerUI).
+        public RectTransform CardRect(StructureDef def)
+        {
+            foreach (var card in cards)
+                if (card.Def == def && card.gameObject.activeInHierarchy) return (RectTransform)card.transform;
+            return null;
         }
 
         // PlaceTool publishes it for the structure in hand.

@@ -61,6 +61,10 @@ namespace LittlePeeps
 
         public bool IsOpen { get; private set; }
 
+        // The two answers on screen — for a pointer that shows the player which one to give (TutorialPointerUI).
+        public RectTransform PayRect => payButton != null ? (RectTransform)payButton.transform : null;
+        public RectTransform WrathRect => wrathButton != null ? (RectTransform)wrathButton.transform : null;
+
         // From UIRoot (UIServices). The stock is read only to colour the amounts — whether the quota can be
         // paid is the caller's word (canOffer), not this window's.
         public void Initialize(UIServices ui) => resources = ui.ResourceSystem;
@@ -77,12 +81,15 @@ namespace LittlePeeps
         }
 
         // Ask. The answer arrives as exactly one call to onOffer or onWrath. `canOffer` false greys Pay out —
-        // the window still shows the offering, it just cannot be paid now. Every Show sets it afresh.
+        // the window still shows the offering, it just cannot be paid now. `canWrath` false does the same to
+        // the wrath (a play rule: the first run's first offerings are to be paid); the caller never passes it
+        // with `canOffer` false — the question must keep an answer. Every Show sets both afresh.
         //
         // Returns whether the window can actually take an answer. False when the object is inactive (the
         // CanvasGroup cannot show anything then) or a button is missing: a caller that freezes the game
         // around its question must then not freeze it.
-        public bool Show(IReadOnlyList<ResourceCost> quota, bool canOffer, Action onOffer, Action onWrath)
+        public bool Show(IReadOnlyList<ResourceCost> quota, bool canOffer, Action onOffer, Action onWrath,
+                         bool canWrath = true)
         {
             if (!gameObject.activeInHierarchy || payButton == null || wrathButton == null)
             {
@@ -105,7 +112,7 @@ namespace LittlePeeps
 
             payButton.interactable = canOffer;
             if (payGroup != null) payGroup.alpha = canOffer ? 1f : payDisabledAlpha;
-            wrathButton.Interactable = true;
+            wrathButton.Interactable = canWrath || !canOffer;
 
             FillCosts(quota);
 

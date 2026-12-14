@@ -139,6 +139,9 @@ namespace LittlePeeps
         OfferingEnd     = 1 << 7,
         MainMenu        = 1 << 8,
         Pause           = 1 << 9,
+        // A message of the first run's guide over normal play (TutorialWindowState): the game stands still
+        // and the HUD stays where it was, under the window.
+        Tutorial        = 1 << 10,
     }
 
     // Published by a gameplay state when its screen goes up. Deliberately at the point the screen is
@@ -217,4 +220,18 @@ namespace LittlePeeps
         public PerkDef Perk;
         public int Level;   // the level just taken, 1 the first time
     }
+
+    // Published by TapSystem for a tap that reached at least one unit: how many it boosted and how many tired
+    // ones it sent home. The first run's guide counts them (TutorialDirector); a tap that reached nobody is
+    // not one.
+    public struct PeepsTappedEvent
+    {
+        public int Boosted;
+        public int SentHome;
+    }
+
+    // Published whenever an answer of the play rules may have changed (IPlayRules) — the first run's guide
+    // moving to its next step, or letting the run go. What lays itself out from the rules (UIVisibility, the
+    // build palette) lays itself out again; whatever asks at the moment it acts needs nothing.
+    public struct PlayRulesChangedEvent { }
 }

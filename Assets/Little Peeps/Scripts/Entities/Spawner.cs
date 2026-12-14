@@ -235,13 +235,16 @@ namespace LittlePeeps
         // is local, so no target filter is needed (the target is already our structure). No unit-type
         // check either: any house takes any such worker, whichever house launched it and whatever it
         // worked as — past the door rule, the only thing that can refuse is a full house, and then the
-        // unit bounces on toward another structure.
+        // unit bounces on toward another structure. A play rule can shut the door to a unit that is only tired
+        // (IPlayRules.TiredWalkIn): the first run's lesson is that a tap takes it home.
         public bool TryEnter(Unit unit)
         {
-            bool entered = Serves(unit) && TryShelter(unit);
+            bool entered = Serves(unit) && MayWalkIn(unit) && TryShelter(unit);
             if (entered) AimProbe.Entered(this, unit);
             return entered;
         }
+
+        private bool MayWalkIn(Unit unit) => unit.IsDrunk || spawnSystem == null || spawnSystem.Rules.TiredWalkIn;
 
         // Take `unit` in to rest in the first free slot; false when every slot is occupied. The one
         // way in, whether the unit came through the door (TryEnter) or was sent home (SpawnSystem.SendHome)
@@ -346,6 +349,12 @@ namespace LittlePeeps
                 point = ColliderExit(dir, unit);
                 return true;
             }
+
+            // A play rule may aim this house (the first run's, along its bushes): that heading, no jitter.
+            if (spawnSystem != null && spawnSystem.Rules.TryLaunchDirection(instance.Cell, out Vector2 toward))
+                return StructureExits.TryPickExitToward(grid, instance.Cell, instance.Def.Footprint, instance.Def.border,
+                                                        allowedDirs, unit.Radius + launchGap, toward,
+                                                        out point, out dir);
 
             return StructureExits.TryPickExit(grid, instance.Cell, instance.Def.Footprint, instance.Def.border,
                                               allowedDirs, unit.Radius + launchGap, launchJitterDegrees,

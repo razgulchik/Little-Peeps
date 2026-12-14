@@ -25,6 +25,9 @@ namespace LittlePeeps
         private PlacementController placement;   // from UIServices: to put the tool down on hiding
         private bool shown = true;
 
+        // Whether the panel is up — for a pointer that has to send the player here first (TutorialPointerUI).
+        public bool Shown => shown;
+
         // Boots live, for the reason BuildPaletteUI gives.
         private bool live = true;
 

@@ -44,6 +44,10 @@ namespace LittlePeeps
         public readonly ResourceSystem Resources;
         public readonly PlacementVisuals Visuals;
 
+        // What the play rules allow on top of the grid (IPlayRules.AllowsCell). Set by the controller, which
+        // is handed them by GameBootstrap; the game's own answers until then.
+        public IPlayRules Rules = PlayRules.Normal;
+
         public PlacementContext(IslandSystem island, StructureSystem structures, ResourceSystem resources,
                                 PlacementVisuals visuals)
         {

@@ -25,11 +25,15 @@ namespace LittlePeeps
     // to follow it is visible only while its mode says so AND the panel is shown — still this table's row,
     // so the group keeps one owner instead of a button writing over what the mode just set.
     //
+    // And one more: a row can name the part of the HUD it is (HudPart), which the play rules may put away
+    // for a while (IPlayRules.IsHudShown — the first run shows its HUD a part at a time). Same row, same owner:
+    // visible while the mode, the build panel switch AND the rules all say so.
+    //
     // ONE OWNER per group. A group with a row here is set by this table and nobody else; a window that is
     // not a mode's business (SettingsUI, open over two modes) owns its own group and has no row. Two owners
     // would overwrite each other, and the last writer would win without a word.
     [DisallowMultipleComponent]
-    public class UIVisibility : MonoBehaviour
+    public class UIVisibility : MonoBehaviour, IUIElement
     {
         [System.Serializable]
         public struct Entry
@@ -41,6 +45,10 @@ namespace LittlePeeps
 
             [Tooltip("Also hidden while the player has the build panel hidden (the build button / its key).")]
             public bool followsBuildPanel;
+
+            [Tooltip("The part of the HUD this group is. The play rules can put a part away for a while (the " +
+                     "first run shows its HUD a part at a time). None = the mode alone decides.")]
+            public HudPart part;
 
             [Tooltip("Seconds (real time) to fade in when a mode change shows it. 0 = at once.")]
             public float fadeIn;
@@ -66,6 +74,9 @@ namespace LittlePeeps
         private UIMode mode = UIModeChangedEvent.BootMode;
         private bool buildPanelShown = true;
 
+        // The play rules, from UIServices. The game's own answers (everything shown) until they arrive.
+        private IPlayRules rules = PlayRules.Normal;
+
         // One per row, in the same order, made in Awake from the groups as authored.
         private CanvasGroupFader[] faders;
 
@@ -81,16 +92,26 @@ namespace LittlePeeps
             Apply(fade: false);
         }
 
+        // From UIRoot, once, in GameBootstrap.Awake — before or after this object's own Awake, Unity gives no
+        // order: the rows are applied here only if Awake has already made their faders.
+        public void Initialize(UIServices ui)
+        {
+            rules = ui.PlayRules ?? PlayRules.Normal;
+            if (faders != null) Apply(fade: false);
+        }
+
         private void OnEnable()
         {
             EventBus<UIModeChangedEvent>.Subscribe(OnModeChanged);
             EventBus<BuildPanelShownEvent>.Subscribe(OnBuildPanelShown);
+            EventBus<PlayRulesChangedEvent>.Subscribe(OnRulesChanged);
         }
 
         private void OnDisable()
         {
             EventBus<UIModeChangedEvent>.Unsubscribe(OnModeChanged);
             EventBus<BuildPanelShownEvent>.Unsubscribe(OnBuildPanelShown);
+            EventBus<PlayRulesChangedEvent>.Unsubscribe(OnRulesChanged);
         }
 
         // A row with no group is a half-finished line in the table, and the panel it was meant to name
@@ -116,6 +137,9 @@ namespace LittlePeeps
             Apply(fade: false);
         }
 
+        // A part of the HUD coming or going is news in the middle of play: it fades, like a mode change.
+        private void OnRulesChanged(PlayRulesChangedEvent _) => Apply(fade: true);
+
         // Every row, every time: the table is the state, so nothing can drift out of sync with a mode it
         // happened not to be told about. A row already where it should be is left alone (a fade in flight
         // keeps going).
@@ -124,7 +148,8 @@ namespace LittlePeeps
             for (int i = 0; i < groups.Count; i++)
             {
                 var row = groups[i];
-                bool visible = (row.visibleIn & mode) != 0 && (!row.followsBuildPanel || buildPanelShown);
+                bool visible = (row.visibleIn & mode) != 0 && (!row.followsBuildPanel || buildPanelShown)
+                               && (row.part == HudPart.None || rules.IsHudShown(row.part));
 
                 if (!fade) faders[i].Set(visible);
                 else if (visible) faders[i].Fade(true, row.fadeIn, row.fadeInDelay, row.slide);

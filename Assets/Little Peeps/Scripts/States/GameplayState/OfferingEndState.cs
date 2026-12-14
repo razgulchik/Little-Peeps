@@ -26,14 +26,19 @@ namespace LittlePeeps
         // RunManager, not RunContext: wrath ends the run this would hold. Read CurrentRun at the point of use.
         private readonly RunManager runManager;
 
+        // Whether the wrath may be faced while the stock covers the offering (IPlayRules.CanFaceWrath).
+        private readonly IPlayRules rules;
+
         // Where to go when the question cannot be asked; acted on in Tick for PerkSelectionState's reason —
         // leaving from inside Enter would run this object's Exit before its Enter had returned.
         private IState leaveTo;
 
         public OfferingEndState(StateMachine gameplayFsm, OfferingSystem offerings, PrestigeSystem prestigeSystem,
                                 RunManager runManager, OfferingWindow window, PlayingState playingState,
-                                PerkSelectionState perkSelection, MetaUpgradesState metaUpgrades)
+                                PerkSelectionState perkSelection, MetaUpgradesState metaUpgrades,
+                                IPlayRules rules = null)
         {
+            this.rules = rules ?? PlayRules.Normal;
             this.gameplayFsm = gameplayFsm;
             this.offerings = offerings;
             this.prestigeSystem = prestigeSystem;
@@ -60,7 +65,7 @@ namespace LittlePeeps
             // No window, no question — and a run is never ended unasked: it is the one thing the player cannot
             // take back. So without one the gods take what they can: paid if the stock covers it, forgiven if
             // not. Loud, because it is a wiring mistake, not a situation.
-            if (window == null || !window.Show(offerings.Quota, canOffer, OnOffer, OnWrath))
+            if (window == null || !window.Show(offerings.Quota, canOffer, OnOffer, OnWrath, rules.CanFaceWrath(canOffer)))
             {
                 if (window == null)
                     Debug.LogError("OfferingEndState has no OfferingWindow — the cycle ends without asking and " +

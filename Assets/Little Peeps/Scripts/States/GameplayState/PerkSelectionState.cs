@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace LittlePeeps
@@ -23,6 +24,9 @@ namespace LittlePeeps
         // point of use — see GameplayContainerState for the bug this rule came from.
         private readonly RunManager runManager;
 
+        // A pick can be set rather than rolled (IPlayRules.FixedPerkOffer — the first run's first blessing).
+        private readonly IPlayRules rules;
+
         // Set when the step cannot run to completion: nothing eligible to offer, no screen to offer it
         // on, or no run. Acted on in Tick rather than acted on immediately, because the state is already
         // on the FSM's stack by the time Enter is called — changing state from inside Enter would run
@@ -41,8 +45,9 @@ namespace LittlePeeps
         private bool owedPick;
 
         public PerkSelectionState(StateMachine gameplayFsm, PerkSystem perkSystem, PerkSelectionUI ui,
-                                  RunManager runManager, PlayingState playingState)
+                                  RunManager runManager, PlayingState playingState, IPlayRules rules = null)
         {
+            this.rules = rules ?? PlayRules.Normal;
             this.gameplayFsm = gameplayFsm;
             this.perkSystem = perkSystem;
             this.ui = ui;
@@ -83,7 +88,7 @@ namespace LittlePeeps
             // The one this entry shows comes off the debt; ShowNextOwedPick shows the rest in the same sitting.
             if (owed && run.perkPicksOwed > 0) run.perkPicksOwed--;
 
-            var offer = perkSystem.RollPerks(run.currentAge, run, grade);
+            var offer = SetOffer() ?? perkSystem.RollPerks(run.currentAge, run, grade);
 
             // An empty roll means nothing is eligible — every perk taken, or none unlocked at this age.
             // Skip the step rather than show a screen with no cards on it. Picks still owed go with it: the
@@ -118,6 +123,18 @@ namespace LittlePeeps
 
             EventBus<PerkSelectedEvent>.Subscribe(OnPerkSelected);
             ui.Show(offer, run);
+        }
+
+        // The cards the rules set for this pick, if they set any — a copy, without gaps. Null = roll.
+        private List<PerkDef> SetOffer()
+        {
+            var set = rules.FixedPerkOffer;
+            if (set == null) return null;
+
+            var offer = new List<PerkDef>(set.Count);
+            foreach (var perk in set)
+                if (perk != null) offer.Add(perk);
+            return offer.Count > 0 ? offer : null;
         }
 
         public void Exit()

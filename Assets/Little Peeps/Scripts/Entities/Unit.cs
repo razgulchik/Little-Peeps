@@ -346,6 +346,13 @@ namespace LittlePeeps
         // WHEN a unit goes home is the caller's business: a tap (TapSystem), stamina run out (OnBecameTired).
         public bool TryGoHome() => spawns != null && spawns.SendHome(this);
 
+        // No more than `seconds` of field work left: the first run's guide shortens the outing it has just let
+        // the player practise on, so the peep tires while the lesson is fresh (TutorialDirector). Never raises it.
+        public void CapStamina(float seconds)
+        {
+            if (stamina > seconds) stamina = Mathf.Max(0f, seconds);
+        }
+
         // Shared body of Resume (and so Launch) and Boost. Reads TargetSpeed AFTER the caller has settled
         // stamina, so a tired unit that is boosted or resumed without a refill leaves at its tired speed
         // times the multiplier and settles back to the tired speed — weaker all the way through, as it
@@ -498,8 +505,10 @@ namespace LittlePeeps
             // The stamina clock runs whenever the unit is on the field, boosted or not — and only there.
             // Inside a building physics is off and the clock stands still: a resting unit sits at zero
             // anyway (EnterRest), a held one keeps what it went in with (EnterHold) — the whole
-            // difference between a house and a tavern. So does a carried one (PickUp).
-            if (rb.simulated && stamina > 0f)
+            // difference between a house and a tavern. So does a carried one (PickUp). A play rule can stop it
+            // on the field too (IPlayRules.StaminaDrains): the first run's peep keeps working until the player
+            // has learned to tap it.
+            if (rb.simulated && stamina > 0f && (spawns == null || spawns.Rules.StaminaDrains))
             {
                 stamina -= Time.fixedDeltaTime;
                 if (stamina <= 0f) OnBecameTired();

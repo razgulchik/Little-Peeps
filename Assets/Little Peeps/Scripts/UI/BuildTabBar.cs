@@ -65,6 +65,20 @@ namespace LittlePeeps
             Open(0);
         }
 
+        // The button of the tab that holds `def`, and whether that tab is the open one. Null when no tab holds
+        // it. For a pointer that leads the player to a card (TutorialPointerUI).
+        public RectTransform TabFor(StructureDef def, out bool open)
+        {
+            open = false;
+            for (int i = 0; i < tabs.Count; i++)
+            {
+                if (tabs[i] == null || !tabs[i].structures.Contains(def)) continue;
+                open = i == current;
+                return buttons[i] != null ? (RectTransform)buttons[i].transform : null;
+            }
+            return null;
+        }
+
         private static bool HasStructures(BuildTab tab)
         {
             foreach (var def in tab.structures)

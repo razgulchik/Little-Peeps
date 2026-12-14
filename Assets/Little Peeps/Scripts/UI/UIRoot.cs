@@ -44,6 +44,11 @@ namespace LittlePeeps
         [Tooltip("The settings, opened from the main menu and from the pause.")]
         [SerializeField] private SettingsUI settings;
 
+        [Header("First run")]
+        [Tooltip("The first run's guide's messages (TutorialDirector) — over normal play and over the screens it " +
+                 "speaks on.")]
+        [SerializeField] private TutorialWindowUI tutorialWindow;
+
         [Header("Age banner, played by AgeSequencer")]
         [Tooltip("The CanvasGroup holding the banner (AgeTransition), faded in around the title and out again.")]
         [SerializeField] private CanvasGroup ageBanner;
@@ -58,6 +63,7 @@ namespace LittlePeeps
         public MainMenuUI MainMenu => mainMenu;
         public PauseMenuUI PauseMenu => pauseMenu;
         public SettingsUI Settings => settings;
+        public TutorialWindowUI TutorialWindow => tutorialWindow;
         public CanvasGroup AgeBanner => ageBanner;
         public TMP_Text AgeTitle => ageTitle;
 
@@ -96,6 +102,10 @@ namespace LittlePeeps
             if (pauseMenu == null || settings == null)
                 Debug.LogWarning("[UIRoot] Pause Menu or Settings is not assigned — Esc does not pause, or the " +
                                  "settings do not open.", this);
+
+            if (tutorialWindow == null)
+                Debug.LogWarning("[UIRoot] Tutorial Window is not assigned — the first run is guided without its " +
+                                 "messages.", this);
 
             if (ageBanner == null || ageTitle == null)
                 Debug.LogWarning("[UIRoot] Age Banner or Age Title is not assigned — ages change with no banner.",

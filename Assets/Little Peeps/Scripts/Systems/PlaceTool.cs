@@ -54,8 +54,10 @@ namespace LittlePeeps
             var grid = ctx.Grid;
             Vector2Int origin = grid.WorldToOrigin(cursor, def.size);
 
-            // Same placement rule as a real structure — the builder owns it (ghost matches exactly).
+            // Same placement rule as a real structure — the builder owns it (ghost matches exactly) — and the
+            // play rules' word on the cell on top of it.
             bool ok = grid.CanPlace(origin, def)
+                      && ctx.Rules.AllowsCell(def, origin)
                       && !ctx.Structures.AtLimit(def)
                       && ctx.Structures.CanAfford(def);
 
@@ -137,6 +139,7 @@ namespace LittlePeeps
             Vector2Int origin = grid.WorldToOrigin(world, def.size);
 
             if (!grid.CanPlace(origin, def)) return; // bad cell — ghost is already red
+            if (!ctx.Rules.AllowsCell(def, origin)) return; // a cell the play rules keep for later — red too
             if (ctx.Structures.AtLimit(def)) return; // as many stand as the run allows — ghost is red, the card locks
             if (!ctx.Structures.CanAfford(def))
             {

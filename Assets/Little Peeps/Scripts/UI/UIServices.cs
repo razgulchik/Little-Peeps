@@ -25,6 +25,14 @@ namespace LittlePeeps
         public CameraController CameraController;
         public ZonePreviewOverlay ZonePreviewOverlay;
 
+        // What the game may do right now (IPlayRules): which parts of the HUD are up, which cards and choices
+        // can be taken. Plain objects, so not in WarnMissing: without them an element asks PlayRules.Normal.
+        public IPlayRules PlayRules;
+
+        // The first run's guide as the UI sees it: the goal line, the pointer, whether its window is up. Null in
+        // a scene without one — the guide's widgets then stay hidden.
+        public ITutorialGuide Tutorial;
+
         // The UI's tripwire in one place: a service left empty on GameBootstrap is named once, at boot,
         // instead of each element that needs it doing without in its own quiet way.
         public void WarnMissing(Object context)

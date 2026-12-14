@@ -6,8 +6,13 @@ namespace LittlePeeps
 {
     // The profile's file format: MetaContext as plain, readable JSON, with a version and a checksum.
     //
-    //   { "version": 1, "prestigePoints": 12, "agePointsAwarded": 8, "harvestPointsAwarded": 0,
-    //     "upgrades": [ { "id": "productivity", "points": 1 } ], "checksum": "…" }
+    //   { "version": 2, "prestigePoints": 12, "agePointsAwarded": 8, "harvestPointsAwarded": 0,
+    //     "upgrades": [ { "id": "productivity", "points": 1 } ], "tutorialDone": true, "tutorialSeen": true,
+    //     "checksum": "…" }
+    //
+    // Version 1 had no tutorial flags. Its checksum is over its own shape (DataV1), so it is checked as that;
+    // such a profile has played before the guide existed — it has SEEN the game (Skip is offered) but is still
+    // owed the guide (MetaContext.tutorialDone).
     //
     // The checksum is a DAMAGE check, not a lock: a write cut short or a flipped byte reads as a different
     // file, so ProfileStore falls back to the backup instead of loading nonsense. Anyone set on editing
@@ -19,10 +24,24 @@ namespace LittlePeeps
     public static class ProfileFile
     {
         // Raise when the shape changes, and teach TryRead to read the older versions it replaces.
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         [Serializable]
         public class Data
+        {
+            public int version;
+            public int prestigePoints;
+            public int agePointsAwarded;
+            public int harvestPointsAwarded;
+            public List<Upgrade> upgrades = new();
+            public bool tutorialDone;
+            public bool tutorialSeen;
+            public string checksum = "";
+        }
+
+        // Version 1 exactly as it was written — the same fields in the same order — for its checksum alone.
+        [Serializable]
+        public class DataV1
         {
             public int version;
             public int prestigePoints;
@@ -48,6 +67,8 @@ namespace LittlePeeps
                 prestigePoints = meta.prestigePoints,
                 agePointsAwarded = meta.agePointsAwarded,
                 harvestPointsAwarded = meta.harvestPointsAwarded,
+                tutorialDone = meta.tutorialDone,
+                tutorialSeen = meta.tutorialSeen,
             };
 
             // By id, so the same profile always writes the same file — a diff of two saves shows only what
@@ -96,7 +117,8 @@ namespace LittlePeeps
                 return false;
             }
 
-            if (string.IsNullOrEmpty(data.checksum) || data.checksum != Checksum(data))
+            string expected = data.version == 1 ? ChecksumV1(json) : Checksum(data);
+            if (string.IsNullOrEmpty(data.checksum) || data.checksum != expected)
             {
                 problem = "the checksum does not match — the file is damaged or was edited";
                 return false;
@@ -107,6 +129,10 @@ namespace LittlePeeps
                 prestigePoints = Math.Max(0, data.prestigePoints),
                 agePointsAwarded = Math.Max(0, data.agePointsAwarded),
                 harvestPointsAwarded = Math.Max(0, data.harvestPointsAwarded),
+
+                // A version-1 profile played before the guide existed: seen, still owed (see the header).
+                tutorialDone = data.version >= 2 && data.tutorialDone,
+                tutorialSeen = data.version < 2 || data.tutorialSeen,
             };
             if (data.upgrades != null)
                 foreach (var upgrade in data.upgrades)
@@ -125,6 +151,15 @@ namespace LittlePeeps
             string canonical = JsonUtility.ToJson(data);
             data.checksum = kept;
             return SafeFile.Checksum(canonical);
+        }
+
+        // The same over a version-1 file, read back in version 1's own shape.
+        private static string ChecksumV1(string json)
+        {
+            var old = JsonUtility.FromJson<DataV1>(json);
+            if (old == null) return null;
+            old.checksum = "";
+            return SafeFile.Checksum(JsonUtility.ToJson(old));
         }
     }
 }

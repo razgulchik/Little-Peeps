@@ -23,6 +23,13 @@ namespace LittlePeeps
         [Tooltip("Replaces OfferingSystem's schedule while test mode is on. Empty = the real one.")]
         [SerializeField] private OfferingScheduleDef offeringSchedule;
 
+        [Tooltip("Off: test runs never start with the first run's guide. On: the test profile is guided like a " +
+                 "real one — its first fresh run is the tutorial, until it is finished or skipped; Reset " +
+                 "Progress owes it again.")]
+        [SerializeField] private bool runTutorial;
+
+        public bool RunTutorial => runTutorial;
+
         // Beside the real profile and run (SaveSystem.ProfileFileName / RunFileName), in the same folder.
         public const string ProfileFileName = "meta_test.json";
         public const string RunFileName = "run_test.json";

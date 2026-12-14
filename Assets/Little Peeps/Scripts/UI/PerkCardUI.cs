@@ -114,6 +114,9 @@ namespace LittlePeeps
         private static readonly Regex Number = new(@"(?<![\w.=#])[+\-xX×]?\d+(?:\.\d+)?%?(?!\w)");
 
         private PerkDef perk;
+
+        // The perk this card offers.
+        public PerkDef Perk => perk;
         private Action<PerkDef> onConfirmed;
 
         private bool interactable = true;

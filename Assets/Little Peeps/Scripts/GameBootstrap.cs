@@ -56,6 +56,11 @@ namespace LittlePeeps
         [Header("Building")]
         [SerializeField] private PlacementController placementController;
 
+        [Header("First run")]
+        [Tooltip("The first run's guide: its island, its steps' texts and numbers. The first fresh run of a profile " +
+                 "that has not finished or skipped it is guided. Empty = no tutorial, every run is ordinary.")]
+        [SerializeField] private TutorialDef tutorial;
+
         [Header("Debug")]
         [Tooltip("Test presets, used only while the menu switch Little Peeps → Test Mode is on (per machine, " +
                  "editor only). Empty = no test mode in this scene.")]
@@ -100,6 +105,14 @@ namespace LittlePeeps
             //    from before it builds the first one — and what a saved run is rebuilt with.
             runManager.Initialize(prestigeSystem, ageSystem, perkSystem, saveSystem);
 
+            //    The first run's guide, before the first run: while the profile owes it, a fresh run is built
+            //    from its island. It is also the play rules every system and screen asks (IPlayRules) — the
+            //    game's own answers for any run it does not guide.
+            TutorialDirector director = BuildTutorial();
+            IPlayRules rules = director != null ? director : PlayRules.Normal;
+            spawnSystem.UseRules(rules);
+            if (placementController != null) placementController.UseRules(rules);
+
             // 3. The first run: the one left last time when there is one to continue, else a fresh one —
             //    RunManager creates the RunContext, seeds resources (via ResourceSystem.Initialize) and builds
             //    the island. Either way it is the main menu's backdrop; a saved one stays on disk until it is
@@ -138,6 +151,8 @@ namespace LittlePeeps
                 PlacementController = placementController,
                 CameraController = cameraController,
                 ZonePreviewOverlay = zonePreview,
+                PlayRules = rules,
+                Tutorial = director,
             };
             ui.WarnMissing(this);
 
@@ -178,7 +193,8 @@ namespace LittlePeeps
             //    Every time normal play is left the run is snapshotted as it stands, so a game closed in the
             //    window that follows is saved as it was just before it (SaveSystem).
             var playingState = new PlayingState(placementController, CaptureRun);
-            var perkSelectionState = new PerkSelectionState(gameplayFsm, perkSystem, perkScreen, runManager, playingState);
+            var perkSelectionState = new PerkSelectionState(gameplayFsm, perkSystem, perkScreen, runManager, playingState,
+                                                            rules);
 
             //    The pause's Main Menu writes the run and leaves the gameplay states for the menu, which is built
             //    last because it enters them — so the pause reaches it through the variable, filled in below
@@ -196,12 +212,15 @@ namespace LittlePeeps
                                                           playingState);
             var offeringEndState = new OfferingEndState(gameplayFsm, offeringSystem, prestigeSystem, runManager,
                                                         offeringWindow, playingState, perkSelectionState,
-                                                        metaUpgradesState);
+                                                        metaUpgradesState, rules);
+
+            //    The guide's messages over normal play are a screen of the gameplay FSM, like the pause.
+            var tutorialWindowState = director != null ? new TutorialWindowState(gameplayFsm, director) : null;
             gameplayState = new GameplayContainerState(gameplayFsm, playingState,
                                                        perkSelectionState, ageSystem, ageSequencer, resourceSystem,
                                                        islandSystem, zoneScreen, runManager,
                                                        offeringSystem, offeringEndState, pauseState,
-                                                       metaUpgradesState);
+                                                       metaUpgradesState, rules, director, tutorialWindowState);
 
             mainMenuState = new MainMenuState(appStateMachine, gameplayState, runManager, prestigeSystem, saveSystem,
                                               mainMenuScreen, settingsWindow, runRestored);
@@ -211,6 +230,24 @@ namespace LittlePeeps
         private void Update()
         {
             appStateMachine.Tick();
+        }
+
+        // The guide and the start it owes, or null without a TutorialDef. In test mode a test profile is guided
+        // only if TestMode says so (Run Tutorial): a test session is for testing something else.
+        private TutorialDirector BuildTutorial()
+        {
+            if (tutorial == null) return null;
+
+            if (tutorial.startConfig == null)
+                Debug.LogError("[GameBootstrap] the TutorialDef has no Start Config — no run is ever guided.", tutorial);
+
+            var director = new TutorialDirector(tutorial, runManager, prestigeSystem, spawnSystem, resourceSystem,
+                                                offeringSystem, ageSystem, islandSystem,
+                                                uiRoot != null ? uiRoot.TutorialWindow : null);
+
+            bool testAllows = !TestMode.IsOn || (testMode != null && testMode.RunTutorial);
+            runManager.UseTutorialStart(tutorial.startConfig, () => testAllows && director.IsDue);
+            return director;
         }
 
         // The run as it stands, held to be written when the game is left (SaveSystem.HoldRun).

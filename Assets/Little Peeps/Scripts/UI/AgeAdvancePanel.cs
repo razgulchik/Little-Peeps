@@ -46,6 +46,7 @@ namespace LittlePeeps
         // From UIRoot once the run exists; RunStartedEvent replaces it.
         public void Initialize(UIServices ui)
         {
+            rules = ui.PlayRules ?? PlayRules.Normal;
             ageSystem = ui.AgeSystem;
             run = ui.RunManager != null ? ui.RunManager.CurrentRun : null;
             if (run != null) currentAge = run.currentAge;
@@ -73,6 +74,7 @@ namespace LittlePeeps
             EventBus<AgeStartedEvent>.Subscribe(OnAgeStarted);
             EventBus<ResourceChangedEvent>.Subscribe(OnResourceChanged);
             EventBus<RunStartedEvent>.Subscribe(OnRunStarted);
+            EventBus<PlayRulesChangedEvent>.Subscribe(OnRulesChanged);
         }
 
         private void OnDisable()
@@ -81,6 +83,7 @@ namespace LittlePeeps
             EventBus<AgeStartedEvent>.Unsubscribe(OnAgeStarted);
             EventBus<ResourceChangedEvent>.Unsubscribe(OnResourceChanged);
             EventBus<RunStartedEvent>.Unsubscribe(OnRunStarted);
+            EventBus<PlayRulesChangedEvent>.Unsubscribe(OnRulesChanged);
         }
 
         private void OnNextAgeClicked()
@@ -140,8 +143,17 @@ namespace LittlePeeps
 
         private void RefreshButton()
         {
-            if (nextAgeButton != null) nextAgeButton.interactable = ageSystem != null && ageSystem.CanAdvanceIn(run);
+            if (nextAgeButton != null)
+                nextAgeButton.interactable = ageSystem != null && ageSystem.CanAdvanceIn(run) && rules.CanAdvanceAge;
         }
+
+        // The button that buys the next age — for a pointer that shows the player where it is (TutorialPointerUI).
+        public RectTransform AdvanceRect => nextAgeButton != null ? (RectTransform)nextAgeButton.transform : null;
+
+        // The play rules may hold the age back for a while (IPlayRules.CanAdvanceAge), on top of its price.
+        private IPlayRules rules = PlayRules.Normal;
+
+        private void OnRulesChanged(PlayRulesChangedEvent _) => RefreshButton();
 
         // Centred by hand, on whole pixels: TMP's own centring puts a line whose width differs in parity
         // from its box half a pixel off, and a pixel font drawn between pixels comes out blurred. Centred by

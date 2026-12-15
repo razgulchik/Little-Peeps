@@ -12,19 +12,28 @@ namespace LittlePeeps
     public class TutorialDef : ScriptableObject
     {
         [Header("Island")]
-        [Tooltip("The first run's own start: a fixed island with the bushes and birches the lesson needs, the " +
-                 "usual house and pier. A fresh run is built from it while the profile still owes the tutorial.")]
+        [Tooltip("The first run's own start: an island drawn by hand (its Layout), with the bushes and birches the " +
+                 "lesson needs, the plots for the fields, the usual house and pier. Its bushes and birches stay " +
+                 "hidden until the gathering step. A fresh run is built from it while the profile still owes the " +
+                 "tutorial.")]
         public StartConfigDef startConfig;
 
-        [Tooltip("What the first house aims its peep at: of the house's open sides, the one with most of these " +
-                 "ahead of it. The peep leaves that way every time, with no jitter, until the player is on their own.")]
-        public List<StructureDef> launchAlong = new();
+        [Tooltip("The letter that marks the wheat's plots on the Start Config's Layout: one letter with no structure " +
+                 "in its Layout Objects. As many fields are asked for as there are marks. The house sends its peep " +
+                 "out through the first of them and through the first bamboo plot by turns.")]
+        public string wheatMark = "w";
 
-        [Tooltip("How far ahead of the house (cells) a feature counts for the aim.")]
-        [Min(1f)] public float launchReach = 6f;
+        [Tooltip("The same for the bamboo's plots.")]
+        public string bambooMark = "m";
 
-        [Tooltip("How far to either side of the line (cells) a feature still counts for the aim.")]
-        [Min(0f)] public float launchCorridor = 1.5f;
+        [Tooltip("How the wheat's plots are drawn on the island while they are to be built on; alpha = the fill's.")]
+        public Color wheatPlotColor = new(1f, 0.84f, 0.3f, 0.4f);
+
+        [Tooltip("The same for the bamboo's plots.")]
+        public Color bambooPlotColor = new(0.45f, 0.85f, 0.35f, 0.4f);
+
+        [Tooltip("Alpha of the outline around the plots, in the same colour.")]
+        [Range(0f, 1f)] public float plotOutlineAlpha = 0.9f;
 
         [Header("When the player is stuck")]
         [Tooltip("The speed the game is hurried to when a step drags on — food that will not come, an offering " +
@@ -57,37 +66,28 @@ namespace LittlePeeps
         [Tooltip("Seconds (real time) the game takes to slow to a stop under the tired peep's message.")]
         [Min(0f)] public float tiredSlowdown = 1f;
 
-        [Header("2. Wheat and bamboo")]
+        [Header("2. Gathering, wheat and bamboo")]
         public StructureDef wheat;
-
-        [Tooltip("The resource the wheat field gives: its first harvest is part of the food lesson.")]
-        public ResourceSourceDef wheatSource;
-
         public StructureDef bamboo;
 
-        [TextArea(2, 5)] public string wheatWindow =
-            "Time to grow food. Pick Wheat in the build panel and place it on the marked spot.";
+        [Tooltip("Seconds between the resource bar popping up and the bushes and birches growing out of the ground. " +
+                 "The peep waits at home until they all stand.")]
+        [Min(0f)] public float natureDelay = 0.7f;
 
-        [Tooltip("{0} built.")]
-        public string wheatGoal = "Build Wheat {0}/1";
+        [Tooltip("{0} = what all the marked plots cost together, as 'Food 1/5, Wood 4/5' — worked out from the " +
+                 "prices, never typed in.")]
+        public string gatherGoal = "Gather: {0}";
 
-        [TextArea(2, 5)] public string foodWindow =
-            "Your peep harvests the field each time it flies through. Fields grow back.";
+        public string gatherHint = "Bushes give food, trees give wood";
 
-        [Tooltip("{0} harvests of the field since the message, {1} Harvests To Learn.")]
-        public string fieldGoal = "Harvest the field {0}/{1}";
+        [Tooltip("Seconds of play the gathering may take before the game is hurried.")]
+        [Min(0f)] public float gatherPatience = 45f;
 
-        [Tooltip("Harvests of the field the step waits for, counted from its message. The bamboo's price in food " +
-                 "is asked for as well, unshown: the step never leads to a field the player cannot pay for.")]
-        [Min(1)] public int harvestsToLearn = 2;
+        [TextArea(2, 5)] public string buildWindow =
+            "Your peep rests at home while you build. Place Wheat on the left plots and Bamboo on the right ones, under the house.";
 
-        public string foodHint = "Tap the peep to work faster";
-
-        [Tooltip("Seconds of play the food may take before the game is hurried.")]
-        [Min(0f)] public float foodPatience = 45f;
-
-        [Tooltip("{0} built.")]
-        public string bambooGoal = "Build Bamboo {0}/1";
+        [Tooltip("{0} wheat fields built, {1} asked; {2} bamboo built, {3} asked.")]
+        public string buildGoal = "Build Wheat {0}/{1}, Bamboo {2}/{3}";
 
         [Header("3. The first offering")]
         [TextArea(2, 5)] public string offeringWindow =
@@ -120,10 +120,13 @@ namespace LittlePeeps
 
         [Header("5. Expansion")]
         [TextArea(2, 5)] public string expandWindow =
-            "Your island is small. Save up to EXPAND it: new land brings new resources. No building for now, every bit counts.";
+            "Save up to EXPAND your island: new land brings new resources. Short on food? Spend spare wood on more Wheat fields.";
 
         [Tooltip("{0} = the price, as 'Food 3/10, Wood 16/16'.")]
         public string saveGoal = "Save for EXPAND: {0}";
+
+        [Tooltip("Under the goal until the price is in hand. Only the Wheat and the Bamboo can be built meanwhile.")]
+        public string saveHint = "Spare wood? Build more Wheat";
 
         public string pressExpandGoal = "Press EXPAND";
 

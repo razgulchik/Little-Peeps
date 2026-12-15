@@ -13,20 +13,20 @@ MonoBehaviour:
   m_Name: Tutorial
   m_EditorClassIdentifier: 
   startConfig: {fileID: 11400000, guid: 839080d48a424b2580cd3db599471d1c, type: 2}
-  launchAlong:
-  - {fileID: 11400000, guid: 42c2b62f2a4f8894ab418aa62750d82f, type: 2}
-  - {fileID: 11400000, guid: 38dd3e8dcf19226de235374c68f5224c, type: 2}
-  launchReach: 6
-  launchCorridor: 1.5
+  wheatMark: w
+  bambooMark: m
+  wheatPlotColor: {r: 1, g: 0.84, b: 0.3, a: 0.4}
+  bambooPlotColor: {r: 0.45, g: 0.85, b: 0.35, a: 0.4}
+  plotOutlineAlpha: 0.9
   hurryPace: 2
   hurryRamp: 1
   tapsToLearn: 3
   staminaAfterTaps: 5
   tiredSlowdown: 1
   wheat: {fileID: 11400000, guid: 44998d81fa4dae248ac9c700d7e5ffbe, type: 2}
-  wheatSource: {fileID: 11400000, guid: 31767cd1cafbb69428e75771e561bfa0, type: 2}
   bamboo: {fileID: 11400000, guid: e8800f7bf20c441a8c6d50679298d0aa, type: 2}
-  foodPatience: 45
+  natureDelay: 0.7
+  gatherPatience: 45
   timeBarPointer: 6
   holdPatience: 15
   perkOffer:

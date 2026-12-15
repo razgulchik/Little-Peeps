@@ -8,8 +8,11 @@ namespace LittlePeeps
     // cards, and nothing here knows the palette exists. Digit N (BuildTabRequestedEvent) opens the N-th
     // button, in normal play only; bringing a hidden panel back for it is the build toggle's business.
     //
+    // A play rule can lock a tab (IPlayRules.IsBuildTabPickable): its button is dimmed and neither a click nor
+    // its digit opens it. One locked while it is open gives way to the first that is not.
+    //
     // The open tab is UI state, not run state: it survives other screens and prestiges.
-    public class BuildTabBar : MonoBehaviour
+    public class BuildTabBar : MonoBehaviour, IUIElement
     {
         [SerializeField] private BuildPaletteDef palette;
         [SerializeField] private BuildTabUI tabPrefab;
@@ -24,16 +27,22 @@ namespace LittlePeeps
         // Boots live, for the reason BuildPaletteUI gives.
         private bool live = true;
 
+        private IPlayRules rules = PlayRules.Normal;
+
+        public void Initialize(UIServices ui) => rules = ui.PlayRules ?? PlayRules.Normal;
+
         private void OnEnable()
         {
             EventBus<BuildTabRequestedEvent>.Subscribe(OnTabHotkey);
             EventBus<UIModeChangedEvent>.Subscribe(OnUIMode);
+            EventBus<PlayRulesChangedEvent>.Subscribe(OnRulesChanged);
         }
 
         private void OnDisable()
         {
             EventBus<BuildTabRequestedEvent>.Unsubscribe(OnTabHotkey);
             EventBus<UIModeChangedEvent>.Unsubscribe(OnUIMode);
+            EventBus<PlayRulesChangedEvent>.Unsubscribe(OnRulesChanged);
         }
 
         // In Start, not Awake: the first tab is announced here, and by now every listener has subscribed
@@ -62,8 +71,28 @@ namespace LittlePeeps
                 buttons.Add(button);
             }
 
-            Open(0);
+            ApplyRules();
         }
+
+        private void OnRulesChanged(PlayRulesChangedEvent _) => ApplyRules();
+
+        // Lock what the rules lock, then make sure an unlocked tab is the open one — the first, unless the player
+        // has one open already. With every tab locked the open one stays.
+        private void ApplyRules()
+        {
+            for (int i = 0; i < tabs.Count; i++)
+                if (buttons[i] != null) buttons[i].SetLocked(!IsPickable(i));
+
+            if (current >= 0 && IsPickable(current)) return;
+            for (int i = 0; i < tabs.Count; i++)
+                if (IsPickable(i))
+                {
+                    Open(i);
+                    return;
+                }
+        }
+
+        private bool IsPickable(int index) => rules.IsBuildTabPickable(tabs[index]);
 
         // The button of the tab that holds `def`, and whether that tab is the open one. Null when no tab holds
         // it. For a pointer that leads the player to a card (TutorialPointerUI).
@@ -88,7 +117,7 @@ namespace LittlePeeps
 
         private void Open(int index)
         {
-            if (index < 0 || index >= tabs.Count || index == current) return;
+            if (index < 0 || index >= tabs.Count || index == current || !IsPickable(index)) return;
 
             if (current >= 0 && buttons[current] != null) buttons[current].SetSelected(false);
             current = index;

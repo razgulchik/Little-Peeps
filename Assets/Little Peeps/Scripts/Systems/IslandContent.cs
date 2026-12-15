@@ -665,6 +665,86 @@ namespace LittlePeeps
             return null;
         }
 
+        // --- A start drawn by hand -------------------------------------------------------------------
+
+        // The starting zone as `layout` draws it: the house, the pier and the objects where they stand on it, and
+        // the extras put beside the pier as in a generated start, on open land only — a marked cell stays free.
+        // Nothing is rolled. Every cell left over is reserved, so whatever grows later finds it kept open. Null,
+        // with the reason, when the drawing breaks a rule a generated start keeps: the structures' footprints,
+        // open sea in front of the pier, every cell within reach.
+        public static IslandSectionContent FromLayout(IslandLayout layout, IslandBiome biome, Footprint house, Footprint pier,
+                                                      IReadOnlyList<Footprint> extras, out string problem)
+        {
+            if (layout == null) throw new ArgumentNullException(nameof(layout));
+            if (biome == null) throw new ArgumentNullException(nameof(biome));
+            biome.Validate();
+
+            var content = new IslandSectionContent(biome, layout.Land, house, pier, extras);
+            var alone = new List<IslandSectionContent> { content };
+
+            if (!Stand(layout.HouseCells, house, content.house, out content.houseOrigin))
+            {
+                problem = $"the house's cells (H) are not a {house} house";
+                return null;
+            }
+            if (!Stand(layout.PierCells, pier, content.pier, out content.pierOrigin))
+            {
+                problem = $"the pier's cells (P) are not a {pier} pier";
+                return null;
+            }
+            if (CrossesLane(PierLane(alone), content.land))
+            {
+                problem = "there is land east of the pier: it has to look out on open sea";
+                return null;
+            }
+
+            foreach (var kv in layout.Objects)
+            {
+                var rule = biome.objects.Find(r => ReferenceEquals(r.def, kv.Value));
+                if (rule == null)
+                {
+                    problem = $"it grows '{kv.Value.name}', which is not among the objects of the biome '{biome.id}'";
+                    return null;
+                }
+                content.objects[kv.Key] = rule;
+            }
+
+            // The extras are offered the open land alone (ExtraSlots takes what is not reserved).
+            content.reserved.UnionWith(content.land);
+            content.reserved.ExceptWith(layout.OpenCells);
+            if (!PlaceExtras(content, Array.Empty<IslandSectionContent>(), content.land))
+            {
+                problem = "there is no room on it for the run's extra start structures";
+                return null;
+            }
+
+            content.reserved.UnionWith(content.land);
+            content.reserved.ExceptWith(content.Natural());
+
+            if (!AccessOk(content.land, alone))
+            {
+                problem = "what stands on it shuts some of its land off";
+                return null;
+            }
+            problem = null;
+            return content;
+        }
+
+        // The drawn cells as the structure standing on them: false unless they are exactly its footprint. A
+        // structure the start does not have (an empty footprint) stands nowhere, whatever is drawn.
+        private static bool Stand(IReadOnlyList<Vector2Int> cells, Footprint shape, HashSet<Vector2Int> into, out Vector2Int origin)
+        {
+            origin = default;
+            if (shape.CellCount == 0) return true;
+            if (cells.Count != shape.CellCount) return false;
+
+            into.UnionWith(cells);
+            origin = IslandShape.Bounds(into).Min;
+            foreach (var cell in cells)
+                if (!shape.Contains(cell - origin)) return false;
+            return true;
+        }
+
         // --- Validation (tests and the seed sweep; nothing in play calls this) ----------------------
 
         public static void Validate(IslandSectionContent c)

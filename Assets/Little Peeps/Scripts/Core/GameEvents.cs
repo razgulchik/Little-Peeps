@@ -231,7 +231,8 @@ namespace LittlePeeps
     }
 
     // Published whenever an answer of the play rules may have changed (IPlayRules) — the first run's guide
-    // moving to its next step, or letting the run go. What lays itself out from the rules (UIVisibility, the
-    // build palette) lays itself out again; whatever asks at the moment it acts needs nothing.
+    // moving to its next step, finding a field built on a plot, or letting the run go. What lays itself out from
+    // the rules (UIVisibility, the build palette) lays itself out again; whatever asks at the moment it acts needs
+    // nothing.
     public struct PlayRulesChangedEvent { }
 }

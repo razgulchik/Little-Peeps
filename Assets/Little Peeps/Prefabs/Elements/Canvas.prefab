@@ -1076,6 +1076,15 @@ MonoBehaviour:
     fadeInDelay: 0
     fadeOut: 0
     slide: {x: 0, y: 0}
+  - group: {fileID: 7305518264419037116}
+    visibleIn: -1
+    followsBuildPanel: 0
+    part: 6
+    fadeIn: 0
+    fadeInDelay: 0
+    fadeOut: 0
+    slide: {x: 0, y: 0}
+    popIn: 0.5
 --- !u!1 &1673794670946822351
 GameObject:
   m_ObjectHideFlags: 0
@@ -9358,6 +9367,7 @@ GameObject:
   - component: {fileID: 4606183874602753330}
   - component: {fileID: 1644659447092732371}
   - component: {fileID: 8384952476453682094}
+  - component: {fileID: 7305518264419037116}
   m_Layer: 5
   m_Name: ResourceBar
   m_TagString: Untagged
@@ -9461,6 +9471,18 @@ MonoBehaviour:
   unitPrefab: {fileID: -4017216604878443824, guid: 5ca4d5e4bc8af2c498bf80bf89c4471d, type: 3}
   container: {fileID: 1403826550918590842}
   iconSet: {fileID: 11400000, guid: a8b6247b3cd9d1a58b1b4d63f81e733d, type: 2}
+--- !u!225 &7305518264419037116
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9018823014948006014}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &9064548756917924022
 GameObject:
   m_ObjectHideFlags: 0

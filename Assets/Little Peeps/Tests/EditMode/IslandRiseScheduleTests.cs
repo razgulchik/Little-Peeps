@@ -532,5 +532,26 @@ namespace LittlePeeps.Tests
             Assert.That(s.ItemCount, Is.EqualTo(0));
             Assert.That(s.Duration, Is.EqualTo(0f));
         }
+
+        // The first run's bushes and trees: they come up on land that stands already, so nothing waits for a wave,
+        // and with no new land to breathe at the end it is over with the last pop.
+        [Test]
+        public void ContentWithNoNewLand_PopsAtOnce_AndEndsWithItsLastPop()
+        {
+            var timing = Timing();
+            timing.contentJitter = 0f;
+            var items = new List<IslandRiseItem>
+            {
+                new(new[] { new Vector2Int(-3, 0) }, 0.2f), new(new[] { new Vector2Int(-2, 1) }, 0.2f), new(new[] { new Vector2Int(-4, 2) }, 0.2f),
+            };
+
+            var s = new IslandRiseSchedule(timing, new HashSet<Vector2Int>(), Old.Contains, items, 7);
+
+            Assert.That(s.ItemCount, Is.EqualTo(3));
+            Assert.That(Enumerable.Range(0, 3).Min(s.ItemStartOf), Is.LessThanOrEqualTo(timing.contentGap + Eps), "no lead-in");
+            Assert.That(s.Duration, Is.GreaterThan(0f));
+            Assert.That(s.Finale, Is.EqualTo(s.Duration));
+            Assert.That(s.ItemStartedAt(0, s.Duration) && s.ItemStartedAt(1, s.Duration) && s.ItemStartedAt(2, s.Duration), Is.True);
+        }
     }
 }

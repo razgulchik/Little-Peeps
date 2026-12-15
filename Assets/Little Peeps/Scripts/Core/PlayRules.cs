@@ -13,6 +13,7 @@ namespace LittlePeeps
         OfferingBar,  // the time panel: the offering cycle's years
         AgePanel,     // the age and the EXPAND button
         PerkPanel,    // the perks taken this run
+        Resources,    // the resource bar
     }
 
     // What the game may do right now, asked by the systems and the UI instead of being decided by each of them.
@@ -32,13 +33,25 @@ namespace LittlePeeps
         // comes in.
         bool TiredWalkIn { get; }
 
+        // A house lets its rested units out (Spawner). Off = they stay in, rested, and leave the moment it is on
+        // again.
+        bool HouseLaunches { get; }
+
         // The heading a house at `origin` launches its units along, instead of a random open side with a
-        // jitter (Spawner). False = no say: the house picks as it always does.
+        // jitter (Spawner). Asked once per launch, so the answer may change from one to the next. False = no
+        // say: the house picks as it always does.
         bool TryLaunchDirection(Vector2Int origin, out Vector2 direction);
 
-        // Whether this structure can be taken from the build panel at all: its card is shown and the
-        // controller hands it out (BuildPaletteUI, PlacementController).
+        // Whether this structure's card is on the build panel at all (BuildPaletteUI).
+        bool IsBuildCardShown(StructureDef def);
+
+        // Whether it can be taken from there: its card is open and the controller hands it out (BuildPaletteUI,
+        // PlacementController). A card shown but not buildable stands locked.
         bool IsBuildable(StructureDef def);
+
+        // Whether this tab of the build panel can be opened (BuildTabBar): shut, its button takes no click and no
+        // key, and the bar leaves it for one that can be.
+        bool IsBuildTabPickable(BuildTab tab);
 
         // Whether `def` may go up with its origin at `origin` — on top of everything the grid already checks
         // (PlaceTool).
@@ -90,6 +103,7 @@ namespace LittlePeeps
 
         public bool StaminaDrains => true;
         public bool TiredWalkIn => true;
+        public bool HouseLaunches => true;
 
         public bool TryLaunchDirection(Vector2Int origin, out Vector2 direction)
         {
@@ -97,7 +111,9 @@ namespace LittlePeeps
             return false;
         }
 
+        public bool IsBuildCardShown(StructureDef def) => true;
         public bool IsBuildable(StructureDef def) => true;
+        public bool IsBuildTabPickable(BuildTab tab) => true;
         public bool AllowsCell(StructureDef def, Vector2Int origin) => true;
         public bool CanSell => true;
         public bool OfferingClockRuns => true;

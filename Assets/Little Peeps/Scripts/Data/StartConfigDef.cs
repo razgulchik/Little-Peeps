@@ -22,6 +22,15 @@ namespace LittlePeeps
                  "wood). Empty = bare land.")]
         public BiomeDef startBiome;
 
+        [Tooltip("The start island drawn by hand, the north row first. Empty = the generator shapes it. " +
+                 "~ or a space: water. A dot: open land. H: the house, P: the pier, as many cells as they take. " +
+                 "Any other letter is land too: one listed in Layout Objects grows that, one that is not only " +
+                 "names its cells (the tutorial's plots). The ages' zones are generated either way.")]
+        [TextArea(3, 16)] public string layout;
+
+        [Tooltip("What the letters of the drawing grow. Each has to be among the start biome's objects.")]
+        public List<LayoutObject> layoutObjects = new();
+
         [Tooltip("The starting house. The generator keeps a footprint for it in the start's clearing and " +
                  "places it through the normal StructureSystem path.")]
         public StructureDef house;
@@ -41,5 +50,34 @@ namespace LittlePeeps
                  "offered too. For a test preset: no prestige points needed. The profile's own come on top; one " +
                  "that is in both counts once.")]
         public List<GlobalUpgradeDef> startingUpgrades = new();
+
+        // The start drawn in `layout`. Null, with `problem` null as well, when there is no drawing — and null with
+        // the reason when there is one that cannot be read.
+        public IslandLayout ReadLayout(out string problem)
+        {
+            problem = null;
+            if (string.IsNullOrWhiteSpace(layout)) return null;
+
+            var objectOf = new Dictionary<char, StructureDef>();
+            foreach (var entry in layoutObjects)
+            {
+                if (entry == null || entry.def == null || string.IsNullOrEmpty(entry.letter) || entry.letter.Length != 1)
+                {
+                    problem = "a Layout Object needs one letter and a structure";
+                    return null;
+                }
+                objectOf[entry.letter[0]] = entry.def;
+            }
+            return IslandLayout.TryParse(layout, objectOf, out var read, out problem) ? read : null;
+        }
+    }
+
+    // One letter of StartConfigDef.layout and what grows on its cells.
+    [System.Serializable]
+    public class LayoutObject
+    {
+        [Tooltip("One letter, as it stands on the drawing. Not H or P.")]
+        public string letter;
+        public StructureDef def;
     }
 }

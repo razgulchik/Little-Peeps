@@ -251,7 +251,7 @@ namespace LittlePeeps
         }
 
         // The overlay says what would open the card: its age, a perk, or a free slot under the limit
-        // (StructureDef.LockState decides which wins when several apply).
+        // (StructureDef.LockState decides which wins when several apply). Shut by a play rule it says nothing.
         public void SetLocked(StructureLock state)
         {
             bool value = state != StructureLock.None;
@@ -264,6 +264,7 @@ namespace LittlePeeps
                 {
                     StructureLock.Perk => "Open with\na perk",
                     StructureLock.Limit => $"Limit\n{standing}/{limit}",
+                    StructureLock.Rules => string.Empty,
                     _ => $"Open on\nthe Age {RomanNumeral.From(Def.requiredAge)}",
                 };
 

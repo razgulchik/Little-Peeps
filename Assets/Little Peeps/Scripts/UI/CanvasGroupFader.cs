@@ -7,6 +7,9 @@ namespace LittlePeeps
     // game is frozen, so the scaled clock would never move them. Optionally the group also drifts by `slide`
     // canvas pixels as it goes: it leaves toward that offset and arrives from it.
     //
+    // It can also POP in: at full strength at once, growing from nothing about its middle along a curve that may
+    // overshoot — for a panel that is news, rather than one coming back.
+    //
     // Clicks follow the TARGET, not the alpha: a group on its way in takes clicks at once, one on its way out
     // stops taking them at once, so a fading panel never swallows or loses a click it should not.
     //
@@ -17,6 +20,8 @@ namespace LittlePeeps
         private readonly CanvasGroup group;
         private readonly RectTransform rect;
         private readonly Vector2 rest;          // where the group sits when shown, as authored
+        private readonly Vector3 restScale;     // and its size
+        private bool popping;                   // a pop is under way: the size is off restScale
         private MotionHandle motion;
         private float shown;                    // 0 hidden .. 1 shown — the alpha, and how far along the slide is
         private Vector2 slide;
@@ -29,6 +34,7 @@ namespace LittlePeeps
             this.group = group;
             rect = group != null ? group.transform as RectTransform : null;
             rest = rect != null ? rect.anchoredPosition : Vector2.zero;
+            restScale = rect != null ? rect.localScale : Vector3.one;
             shown = group != null ? group.alpha : 0f;
             Visible = shown > 0f;
         }
@@ -68,6 +74,48 @@ namespace LittlePeeps
                             .Bind(Apply);
         }
 
+        // Shown over `duration` real seconds by its size alone: `scale` is the share of its own size it has across
+        // the pop (0..1), and ends at 1. Nothing happens to a group that is shown already, or on its way in.
+        public void Pop(float duration, AnimationCurve scale)
+        {
+            if (Visible) return;
+            if (duration <= 0f || rect == null || scale == null)
+            {
+                Set(true);
+                return;
+            }
+
+            Stop();
+            Visible = true;
+            slide = Vector2.zero;
+            ApplyClicks();
+            Apply(1f);
+
+            popping = true;
+            ApplyScale(scale.Evaluate(0f));
+            motion = LMotion.Create(0f, 1f, duration)
+                            .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale)
+                            .WithOnComplete(EndPop)
+                            .Bind(t => ApplyScale(scale.Evaluate(t)));
+        }
+
+        private void EndPop()
+        {
+            popping = false;
+            ApplyScale(1f);
+        }
+
+        // About the group's middle, wherever its pivot is: a panel anchored by its corner would otherwise grow out
+        // of that corner.
+        private void ApplyScale(float share)
+        {
+            if (rect == null) return;
+
+            rect.localScale = restScale * share;
+            Vector2 pivotToMiddle = Vector2.Scale((new Vector2(0.5f, 0.5f) - rect.pivot) * rect.rect.size, restScale);
+            rect.anchoredPosition = rest + pivotToMiddle * (1f - share);
+        }
+
         private void ApplyClicks()
         {
             if (group == null) return;
@@ -89,6 +137,7 @@ namespace LittlePeeps
         private void Stop()
         {
             if (motion.IsActive()) motion.Cancel();
+            if (popping) EndPop();   // cut short: never left part-grown
         }
     }
 }

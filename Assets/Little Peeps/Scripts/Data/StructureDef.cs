@@ -10,8 +10,10 @@ namespace LittlePeeps
 
     // Why the build palette refuses a structure right now — see StructureDef.LockState. The reason, not
     // just a bool, because the locked card says what would open it. Limit = as many stand as the run
-    // allows; selling one (or a StructureLimit modifier) opens it again.
-    public enum StructureLock { None, Age, Perk, Limit }
+    // allows; selling one (or a StructureLimit modifier) opens it again. Rules = a play rule keeps it shut for
+    // now (IPlayRules.IsBuildable — the first run's guide): nothing the player does opens it, so the card gives no
+    // reason. The palette's own; LockState never answers it.
+    public enum StructureLock { None, Age, Perk, Limit, Rules }
 
     [CreateAssetMenu(menuName = "LittlePeeps/StructureDef")]
     public class StructureDef : ScriptableObject

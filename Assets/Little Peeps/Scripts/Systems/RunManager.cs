@@ -121,7 +121,7 @@ namespace LittlePeeps
 
             // The island brings its own starting content (house, pier, food, wood, and what a meta perk adds)
             // through StructureSystem.
-            if (config != null) islandSystem.GenerateForRun(seed, config.islandRules, config.startBiome, config.house, config.pier, CurrentRun.startStructures);
+            if (config != null) islandSystem.GenerateForRun(seed, config.islandRules, config.startBiome, config.house, config.pier, CurrentRun.startStructures, LayoutOf(config));
             else                islandSystem.GenerateForRun(seed);
 
             // Last: the run is fully built, so observers that cache the context can safely re-bind.
@@ -129,6 +129,16 @@ namespace LittlePeeps
             // systems' OnEnable has run, which is exactly why GameBootstrap still injects them by hand.
             // Every later run (i.e. every prestige) is carried by this event alone.
             EventBus<RunStartedEvent>.Publish(new RunStartedEvent { Run = CurrentRun });
+        }
+
+        // The start the config draws by hand, or null for one to be generated.
+        private static IslandLayout LayoutOf(StartConfigDef config)
+        {
+            var layout = config.ReadLayout(out string problem);
+            if (problem != null)
+                Debug.LogError($"[RunManager] the island drawn in '{config.name}' cannot be read — {problem}. The start " +
+                               "is generated instead.", config);
+            return layout;
         }
 
         // Debug: restart the run from the Inspector while playing (right-click the component header).

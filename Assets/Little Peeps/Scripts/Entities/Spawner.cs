@@ -214,12 +214,15 @@ namespace LittlePeeps
         {
             if (slots == null) return;
 
+            // A play rule can keep the house's door shut from the inside (IPlayRules.HouseLaunches): the rest runs
+            // on, and whoever has had theirs leaves as soon as it opens.
+            bool launches = spawnSystem == null || spawnSystem.Rules.HouseLaunches;
             float dt = Time.deltaTime;
             foreach (var slot in slots)
             {
                 if (slot.state != SlotState.Occupied) continue;
                 slot.timer -= dt;
-                if (slot.timer <= 0f) LaunchFromSlot(slot, slot.unit);
+                if (slot.timer <= 0f && launches) LaunchFromSlot(slot, slot.unit);
             }
         }
 
@@ -350,7 +353,7 @@ namespace LittlePeeps
                 return true;
             }
 
-            // A play rule may aim this house (the first run's, along its bushes): that heading, no jitter.
+            // A play rule may aim this house (the first run's, through its plots): that heading, no jitter.
             if (spawnSystem != null && spawnSystem.Rules.TryLaunchDirection(instance.Cell, out Vector2 toward))
                 return StructureExits.TryPickExitToward(grid, instance.Cell, instance.Def.Footprint, instance.Def.border,
                                                         allowedDirs, unit.Radius + launchGap, toward,

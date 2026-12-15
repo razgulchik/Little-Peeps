@@ -25,6 +25,10 @@ namespace LittlePeeps
         }
 
         public bool Contains(Vector2Int cell) => cells.Contains(cell);
+
+        // No land at all — never on an island: what the rise is handed to play structures alone
+        // (IslandRisePlayer.PlayContent).
+        internal static readonly IslandSection NoLand = new(-1, new HashSet<Vector2Int>(), null);
     }
 
     // A proposed zone: the new land it would add, valid against the island as it was when proposed.

@@ -21,21 +21,21 @@ namespace LittlePeeps
     // and done — the guide was finished or skipped, so the next fresh run is an ordinary one.
     public sealed class TutorialDirector : IPlayRules, ITutorialGuide
     {
-        // In the order they come. The numbers are saved (RunContext.tutorialStep): append, never reorder.
+        // In the order they come. The numbers are saved (RunContext.tutorialStep): append, never reorder. 4 was a
+        // step of its own for the bamboo: no step now, and a run left on it goes on unguided (Current).
         public enum Step
         {
-            TapPeeps,       // 1a: tap the peep; it does not tire meanwhile
-            TiredHome,      // 1b: the first tired peep, sent home by a tap
-            BuildWheat,     // 2:  wheat, on the marked cell
-            CollectFood,    // 2:  the field's harvest and the bamboo's price
-            BuildBamboo,    // 2:  bamboo, on the marked cell
-            Offering1,      // 3:  the gods start counting; the first offering
-            Perk,           // 4:  the blessing for it, set
-            SaveForExpand,  // 5:  save for the age, nothing built; the Forest
-            PayOffering2,   // 5:  the second offering
-            FreePlay,       // 6:  on their own, until an offering they cannot pay
-            Wrath,          // 7:  face the wrath
-            Wisdom,         // 7:  the wisdoms (the run is over; this is the meta screen)
+            TapPeeps = 0,       // 1a: tap the peep; it does not tire meanwhile. The island is bare
+            TiredHome = 1,      // 1b: the first tired peep, sent home by a tap
+            Gather = 2,         // 2:  the resource bar, the bushes and birches; the price of all the plots
+            BuildFields = 3,    // 2:  wheat and bamboo on the plots, the peep at home meanwhile
+            Offering1 = 5,      // 3:  the gods start counting; the first offering
+            Perk = 6,           // 4:  the blessing for it, set
+            SaveForExpand = 7,  // 5:  save for the age, more fields to get there sooner; the Forest
+            PayOffering2 = 8,   // 5:  the second offering
+            FreePlay = 9,       // 6:  on their own, until an offering they cannot pay
+            Wrath = 10,         // 7:  face the wrath
+            Wisdom = 11,        // 7:  the wisdoms (the run is over; this is the meta screen)
         }
 
         internal readonly TutorialDef Def;
@@ -44,9 +44,13 @@ namespace LittlePeeps
         internal readonly ResourceSystem Resources;
         internal readonly OfferingSystem Offerings;
         internal readonly AgeSystem Ages;
+        internal readonly TutorialPlots Plots;
         private readonly RunManager runs;
         private readonly IslandSystem island;
         private readonly TutorialWindowUI window;
+        private readonly IslandRisePlayer rise;          // grows the bushes and birches; null = they just appear
+        private readonly ZonePreviewOverlay overlay;     // draws the plots; null = only the pointer shows them
+        private readonly System.Func<ResourceType, float> held;
 
         // The screen the game shows (UIModeChangedEvent) — several steps wait on one.
         internal UIMode Mode { get; private set; } = UIModeChangedEvent.BootMode;
@@ -55,17 +59,20 @@ namespace LittlePeeps
         private RunContext bound;
         private TutorialStep step;
 
-        // The house the peep is aimed from and the heading (TryLaunchDirection), worked out once per run.
-        private readonly List<Vector2> exits = new();
+        // The house the peep is aimed from and its headings, one by one (TryLaunchDirection): worked out once per
+        // run, at its first launch.
+        private readonly List<Vector2> headings = new();
         private bool aimTried;
-        private bool aimed;
         private Vector2Int houseCell;
-        private Vector2 houseCentre;
-        private Vector2 launchHeading;
+        private int launches;
 
-        // The cells the wheat and the bamboo must go on (AllowsCell), chosen as their steps begin.
-        private Vector2Int? wheatCell;
-        private Vector2Int? bambooCell;
+        // What grows on the start island, kept switched off until the gathering step (HideNature, GrowNature).
+        private enum Nature { Standing, Hidden, Growing }
+        private readonly List<StructureInstance> hiddenNature = new();
+        private Nature nature;
+
+        private bool plotsMarked;
+        private int plotsSeen;   // TutorialPlots.Version the plots were last looked at
 
         // A message waiting to be shown, and the one on screen.
         private string pendingText;
@@ -76,7 +83,8 @@ namespace LittlePeeps
 
         public TutorialDirector(TutorialDef def, RunManager runs, PrestigeSystem prestige, SpawnSystem spawns,
                                 ResourceSystem resources, OfferingSystem offerings, AgeSystem ages,
-                                IslandSystem island, TutorialWindowUI window)
+                                IslandSystem island, TutorialWindowUI window, IslandRisePlayer rise,
+                                ZonePreviewOverlay overlay)
         {
             Def = def;
             this.runs = runs;
@@ -87,11 +95,16 @@ namespace LittlePeeps
             Ages = ages;
             this.island = island;
             this.window = window;
+            this.rise = rise;
+            this.overlay = overlay;
+            held = Held;
+            Plots = ReadPlots();
 
-            // For the whole session: the bus is cleared before every play (EventBus.ClearAll).
-            EventBus<UIModeChangedEvent>.Subscribe(e => Mode = e.Mode);
+            // For the whole session: the bus is cleared before every play (EventBus.ClearAll). The first run
+            // starts after this, so its RunStartedEvent is heard too.
+            EventBus<UIModeChangedEvent>.Subscribe(OnModeChanged);
             EventBus<PeepsTappedEvent>.Subscribe(OnTapped);
-            EventBus<HarvestedEvent>.Subscribe(OnHarvested);
+            EventBus<RunStartedEvent>.Subscribe(OnRunStarted);
         }
 
         // Whether the profile still owes the guide — RunManager builds the next fresh run as the guide's while it
@@ -106,8 +119,8 @@ namespace LittlePeeps
             get
             {
                 var run = Run;
-                if (Def == null || run == null || run.tutorialStep < 0) return null;
-                return run.tutorialStep <= (int)Step.Wisdom ? (Step)run.tutorialStep : null;
+                if (Def == null || run == null) return null;
+                return System.Enum.IsDefined(typeof(Step), run.tutorialStep) ? (Step)run.tutorialStep : null;
             }
         }
 
@@ -122,6 +135,7 @@ namespace LittlePeeps
         {
             var run = Run;
             if (run != bound) Bind(run);
+            LookAtPlots();
             if (step == null) return;
 
             // Over another screen than normal play a waiting message speaks for itself, if it is meant to.
@@ -138,15 +152,26 @@ namespace LittlePeeps
 
         private bool WindowBusy => WindowOpen || pendingText != null;
 
+        // A run has just been built, fresh or from a save — this is the same frame. The guide itself picks it up
+        // when it is first ticked (Bind); this is what cannot wait till then: its first launch and its first frame
+        // on screen may come under the main menu.
+        private void OnRunStarted(RunStartedEvent e)
+        {
+            aimTried = false;
+            headings.Clear();
+            launches = 0;
+            Plots.Forget();
+            HideNature();
+        }
+
         // A run is guided from its own step, from the start of that step.
         private void Bind(RunContext run)
         {
             bound = run;
             step = null;
-            aimTried = aimed = false;
-            wheatCell = bambooCell = null;
             DropWindow();
             Unhurry(instant: true);
+            LookAtPlots();
 
             if (Current is Step s) Enter(s);
             EventBus<PlayRulesChangedEvent>.Publish(new PlayRulesChangedEvent());
@@ -176,6 +201,7 @@ namespace LittlePeeps
             var run = Run;
             if (run != null) run.tutorialStep = RunContext.NoTutorial;
             step = null;
+            GrowNature();
             if (Prestige != null) Prestige.MarkTutorialDone();
             Unhurry(instant: false);
             EventBus<PlayRulesChangedEvent>.Publish(new PlayRulesChangedEvent());
@@ -294,13 +320,6 @@ namespace LittlePeeps
             if (step != null && !WindowBusy) step.OnTapped(this, e);
         }
 
-        // The wheat field gave a harvest — told to the step that is on now, which counts from its own start.
-        private void OnHarvested(HarvestedEvent e)
-        {
-            if (step != null && Def != null && e.Source != null && e.Source == Def.wheatSource)
-                step.OnFieldHarvested(this);
-        }
-
         // A peep out on the field, the first found; a tired one if `tired`. Null when there is none.
         internal Unit PeepOnField(bool tired = false)
         {
@@ -312,32 +331,150 @@ namespace LittlePeeps
 
         internal float Held(ResourceType type) => Resources != null ? Resources.GetResource(type) : 0f;
 
-        // The price of `def`'s next one in `type`, 0 when it asks for none.
-        internal float PriceOf(StructureDef def, ResourceType type)
+        // Everybody out on the field rests at home from now on: the gathering is over.
+        internal void SendPeepsHome()
         {
-            if (def == null || def.cost == null) return 0f;
-            int standing = Run != null ? Run.CountOf(def) : 0;
-            for (int i = 0; i < def.cost.Count; i++)
-                if (def.cost[i] != null && def.cost[i].resourceType == type) return def.CostAt(i, standing);
-            return 0f;
+            if (Spawns == null) return;
+            foreach (var unit in Spawns.ActiveUnits)   // going home keeps a unit active: the list stays as it is
+                if (unit != null && unit.IsOnField) unit.TryGoHome();
         }
-
-        internal int CountOf(StructureDef def) => def != null && Run != null ? Run.CountOf(def) : 0;
 
         // "Food 2/3, Wood 4/4" for the offering asked now.
         internal string QuotaText() =>
-            Offerings != null ? TutorialLayout.Amounts(Offerings.Quota, Held) : string.Empty;
+            Offerings != null ? TutorialLayout.Amounts(Offerings.Quota, held) : string.Empty;
 
         // The same for the next age's price.
         internal string AgePriceText()
         {
             var next = Ages != null ? Ages.NextAge : null;
-            return next != null ? TutorialLayout.Amounts(next.resourceCost, Held) : string.Empty;
+            return next != null ? TutorialLayout.Amounts(next.resourceCost, held) : string.Empty;
         }
 
-        // --- The island: where the peep is aimed, where the fields go -----------------------------------------
+        // The same for the plots still to be built on, and whether the stock covers them all.
+        internal string PlotsPriceText() => TutorialLayout.Amounts(Plots.Price, held);
+        internal bool PlotsCovered => TutorialLayout.Covers(Plots.Price, held);
 
-        // The first house, its open sides, and the one with most of the features ahead (TutorialDef.launchAlong).
+        // Whether any wheat or bamboo is still a construction site.
+        internal bool FieldsUnderConstruction
+        {
+            get
+            {
+                var run = Run;
+                if (run == null) return false;
+                foreach (var instance in run.structures.Values)
+                    if (instance != null && instance.UnderConstruction && IsField(instance.Def)) return true;
+                return false;
+            }
+        }
+
+        // --- The bushes and birches, kept for the gathering step ------------------------------------------------
+
+        // A run whose first lessons are still ahead starts on a bare island, so there is nothing to pile up while
+        // the peep cannot tire: all that grows on it is there, in its place, and switched off. In the same frame
+        // it was placed, before it was ever drawn — the way an age's zone waits for its rise. Asked at every run's
+        // start; a run further on keeps what it has.
+        private void HideNature()
+        {
+            hiddenNature.Clear();
+            nature = Nature.Standing;
+            if (!Before(Step.Gather)) return;
+
+            var sections = island != null && island.Generator != null ? island.Generator.Sections : null;
+            var content = sections != null && sections.Count > 0 ? sections[0].Content : null;
+            if (content == null) return;
+
+            foreach (var cell in content.Natural())
+                if (Run.structures.TryGetValue(cell, out var instance) && instance?.RuntimeObject != null)
+                {
+                    instance.RuntimeObject.gameObject.SetActive(false);
+                    hiddenNature.Add(instance);
+                }
+            if (hiddenNature.Count > 0) nature = Nature.Hidden;
+        }
+
+        internal bool NatureStands => nature == Nature.Standing;
+
+        // Up it all comes, as a new zone's bushes and trees do. Nothing when it is up, or on its way.
+        internal void GrowNature()
+        {
+            if (nature != Nature.Hidden) return;
+
+            var run = Run;
+            var content = new List<StructureInstance>(hiddenNature);
+            hiddenNature.Clear();
+            nature = Nature.Growing;
+
+            if (rise == null)
+            {
+                foreach (var instance in content)
+                    if (instance.RuntimeObject != null) instance.RuntimeObject.gameObject.SetActive(true);
+                nature = Nature.Standing;
+                return;
+            }
+            // Another run may have started by the time this one's are up: they are not its to speak of.
+            rise.PlayContent(content, () => { if (Run == run) nature = Nature.Standing; });
+        }
+
+        // --- The island: the plots, where the peep is aimed ------------------------------------------------------
+
+        // The plots the start config's drawing marks. Without them the steps that ask for fields ask for none and
+        // are passed at once — so a mark that is not on the drawing is an error in the assets, said once.
+        private TutorialPlots ReadPlots()
+        {
+            var plots = new TutorialPlots(() => island != null ? island.Grid : null,
+                                          def => Run != null ? Run.CountOf(def) : 0);
+            if (Def == null || Def.startConfig == null) return plots;
+
+            var layout = Def.startConfig.ReadLayout(out _);   // RunManager reports what is wrong with the drawing
+            plots.Add(Def.wheat, Marked(layout, Def.wheatMark), Def.wheatPlotColor);
+            plots.Add(Def.bamboo, Marked(layout, Def.bambooMark), Def.bambooPlotColor);
+            return plots;
+        }
+
+        private IReadOnlyList<Vector2Int> Marked(IslandLayout layout, string mark)
+        {
+            var cells = layout != null && !string.IsNullOrEmpty(mark) ? layout.CellsOf(mark[0])
+                                                                      : System.Array.Empty<Vector2Int>();
+            if (cells.Count == 0)
+                Debug.LogError($"[TutorialDirector] no plot is marked '{mark}' on the Layout of " +
+                               $"'{Def.startConfig.name}' — the first run asks for no field there.", Def);
+            return cells;
+        }
+
+        // What stands on the plots, looked at every frame: what is built there decides which card is open, so the
+        // rules have changed with it.
+        private void LookAtPlots()
+        {
+            bool changed = Plots.Version != plotsSeen;
+            plotsSeen = Plots.Version;
+            MarkPlots(changed);
+            if (changed && Guiding(Step.BuildFields))
+                EventBus<PlayRulesChangedEvent>.Publish(new PlayRulesChangedEvent());
+        }
+
+        // The plots drawn on the island while there is something to build on them and the island is what the
+        // player looks at.
+        private void MarkPlots(bool changed)
+        {
+            bool mark = Guiding(Step.BuildFields) && !Plots.AllTaken
+                        && Mode is UIMode.Playing or UIMode.Tutorial or UIMode.Pause;
+            if (mark == plotsMarked && !(mark && changed)) return;
+            plotsMarked = mark;
+
+            if (overlay == null) return;
+            if (mark) overlay.ShowBlocks(Plots.Marks(Def.plotOutlineAlpha));
+            else overlay.Hide();
+        }
+
+        // The main menu is out of the guide's own reach (it is not ticked there), so the plots' marks answer to
+        // the screen changing as well.
+        private void OnModeChanged(UIModeChangedEvent e)
+        {
+            Mode = e.Mode;
+            MarkPlots(changed: false);
+        }
+
+        // The first house, and the lines from it through the first plot of each kind.
         private void Aim()
         {
             if (aimTried) return;
@@ -349,56 +486,20 @@ namespace LittlePeeps
             if (run == null || grid == null || houseDef == null) return;
 
             StructureInstance house = null;
-            var targets = new List<Vector2>();
             foreach (var instance in run.structures.Values)
-            {
-                if (instance?.Def == null) continue;
-                if (instance.Def == houseDef && house == null) house = instance;
-                if (Def.launchAlong.Contains(instance.Def))
-                    targets.Add(grid.OriginToWorldCenter(instance.Cell, instance.Def.size));
-            }
+                if (instance?.Def == houseDef)
+                {
+                    house = instance;
+                    break;
+                }
             if (house == null) return;
 
-            StructureExits.CollectAllowedDirections(grid, house.Cell, houseDef.Footprint, houseDef.border, exits);
-            houseCentre = grid.OriginToWorldCenter(house.Cell, houseDef.size);
-            int best = TutorialLayout.BestDirection(exits, houseCentre, targets,
-                                                    Def.launchReach * grid.CellSize, Def.launchCorridor * grid.CellSize);
-            if (best < 0) return;
-
-            aimed = true;
             houseCell = house.Cell;
-            launchHeading = exits[best];
+            Vector2 centre = grid.OriginToWorldCenter(house.Cell, houseDef.size);
+            foreach (var def in new[] { Def.wheat, Def.bamboo })
+                if (Plots.First(def) is Vector2Int cell)
+                    headings.Add((grid.OriginToWorldCenter(cell, def.size) - centre).normalized);
         }
-
-        // The first cell on the house's line that takes `def`; failing that, the free cell nearest the house.
-        // Null when the island has none at all — the step then lets it go anywhere.
-        internal Vector2Int? ChooseCell(StructureDef def)
-        {
-            Aim();
-            var grid = island != null ? island.Grid : null;
-            if (!aimed || grid == null || def == null) return null;
-
-            float reach = Def.launchReach * grid.CellSize;
-            foreach (var cell in TutorialLayout.CellsAlong(grid, houseCentre, launchHeading, 0f, reach))
-                if (grid.CanPlace(cell, def)) return cell;
-
-            Vector2Int? nearest = null;
-            float best = float.PositiveInfinity;
-            foreach (var cell in grid.Cells.Keys)
-            {
-                if (!grid.CanPlace(cell, def)) continue;
-                float d = (grid.OriginToWorldCenter(cell, def.size) - houseCentre).sqrMagnitude;
-                if (d < best)
-                {
-                    best = d;
-                    nearest = cell;
-                }
-            }
-            return nearest;
-        }
-
-        internal Vector2Int? WheatCell { get => wheatCell; set => wheatCell = value; }
-        internal Vector2Int? BambooCell { get => bambooCell; set => bambooCell = value; }
 
         internal TutorialPointer BuildPointer(StructureDef def, Vector2Int? cell)
         {
@@ -421,39 +522,58 @@ namespace LittlePeeps
         // shut to it, and stuck, it is not sent home either.
         public bool TiredWalkIn => !Guiding(Step.TiredHome);
 
-        // The first house aims its peep along the features while the player is led; on their own, it is theirs.
+        // The peep waits at home for the bushes and birches to stand, and then while the player builds — it has
+        // gathered what that costs, and more would pile up while the gods are not counting yet. If the stock does
+        // fall short of the plots, it works on: the step must not wait for what cannot come.
+        public bool HouseLaunches => Current switch
+        {
+            Step.Gather => NatureStands,
+            Step.BuildFields => !PlotsCovered,
+            _ => true,
+        };
+
+        // The first house sends its peep through the wheat's plots and through the bamboo's by turns, while the
+        // player is led; on their own, it is theirs.
         public bool TryLaunchDirection(Vector2Int origin, out Vector2 direction)
         {
             direction = Vector2.zero;
             if (!Before(Step.FreePlay)) return false;
 
             Aim();
-            if (!aimed || origin != houseCell) return false;
+            if (headings.Count == 0 || origin != houseCell) return false;
 
-            direction = launchHeading;
+            direction = headings[launches++ % headings.Count];
             return true;
         }
 
-        // The build panel hands out one card at a time early on, all of them around the first offering, none
-        // while saving for the expansion — and all of them again once the island has grown, for its new ground.
+        // The build panel is the two fields' alone until the island has grown, the same two cards all along — then
+        // everything, for the new ground.
+        public bool IsBuildCardShown(StructureDef def) => !FieldsOnly || IsField(def);
+
+        // The other tabs would open on nothing meanwhile.
+        public bool IsBuildTabPickable(BuildTab tab) => !FieldsOnly || tab.structures.Exists(IsField);
+
+        // The two cards open for the plots, each until its own are built on; stand locked around the first offering,
+        // where the stock is to be saved for the gods and not spent on one more field; and open again, for as many
+        // as the player likes, while they save for the expansion — the wood that has piled up by then is what grows
+        // the missing food.
         public bool IsBuildable(StructureDef def)
         {
             if (Current is not Step s) return true;
             return s switch
             {
-                Step.BuildWheat => def == Def.wheat,
-                Step.BuildBamboo => def == Def.bamboo,
-                Step.Offering1 or Step.Perk => true,
+                Step.BuildFields => Plots.IsLeft(def),
+                Step.SaveForExpand => IsField(def),
                 _ => s >= Step.PayOffering2,
             };
         }
 
-        public bool AllowsCell(StructureDef def, Vector2Int origin)
-        {
-            if (Guiding(Step.BuildWheat) && def == Def.wheat && wheatCell.HasValue) return origin == wheatCell.Value;
-            if (Guiding(Step.BuildBamboo) && def == Def.bamboo && bambooCell.HasValue) return origin == bambooCell.Value;
-            return true;
-        }
+        private bool FieldsOnly => Before(Step.PayOffering2);
+
+        private bool IsField(StructureDef def) => def != null && (def == Def.wheat || def == Def.bamboo);
+
+        public bool AllowsCell(StructureDef def, Vector2Int origin) =>
+            !Guiding(Step.BuildFields) || Plots.Allows(def, origin);
 
         public bool CanSell => Current == null || AtOrAfter(Step.FreePlay);
 
@@ -513,16 +633,16 @@ namespace LittlePeeps
             return null;
         }
 
-        // The HUD a part at a time: the build panel with the fields (hidden while saving for the expansion, back
-        // once it is bought), the offering's bar
-        // with the offering, the perks with the first blessing, the age with the expansion, selling last.
+        // The HUD a part at a time: the resource bar with the gathering, the build panel with the fields, the
+        // offering's bar with the offering, the perks with the first blessing, the age with the expansion, selling
+        // last.
         public bool IsHudShown(HudPart part)
         {
             if (Current is not Step s) return true;
             return part switch
             {
-                HudPart.BuildPanel => s is Step.BuildWheat or Step.BuildBamboo or Step.Offering1 or Step.Perk
-                                      || s >= Step.PayOffering2,
+                HudPart.Resources => s >= Step.Gather,
+                HudPart.BuildPanel => s >= Step.BuildFields,
                 HudPart.Sell => s >= Step.FreePlay,
                 HudPart.OfferingBar => s >= Step.Offering1,
                 HudPart.AgePanel => s >= Step.SaveForExpand,

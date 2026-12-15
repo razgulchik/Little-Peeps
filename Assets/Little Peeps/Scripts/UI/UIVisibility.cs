@@ -27,7 +27,8 @@ namespace LittlePeeps
     //
     // And one more: a row can name the part of the HUD it is (HudPart), which the play rules may put away
     // for a while (IPlayRules.IsHudShown — the first run shows its HUD a part at a time). Same row, same owner:
-    // visible while the mode, the build panel switch AND the rules all say so.
+    // visible while the mode, the build panel switch AND the rules all say so. A part the rules bring up is news,
+    // so its row can POP in (grow past its size and settle) rather than fade.
     //
     // ONE OWNER per group. A group with a row here is set by this table and nobody else; a window that is
     // not a mode's business (SettingsUI, open over two modes) owns its own group and has no row. Two owners
@@ -63,11 +64,20 @@ namespace LittlePeeps
             [Tooltip("Canvas pixels it drifts toward as it fades out, and arrives from as it fades in. Leave at " +
                      "zero for a group a layout places.")]
             public Vector2 slide;
+
+            [Tooltip("Seconds (real time) to pop in — grow from nothing, past its size and back, by Pop Curve — " +
+                     "when the play rules bring the group's Part up. 0 = it fades in, as after a mode change.")]
+            [Min(0f)] public float popIn;
         }
 
         [Tooltip("One row per CanvasGroup whose visibility depends on the mode. Anything not listed is " +
                  "left alone, so a group that is always on needs no row.")]
         [SerializeField] private List<Entry> groups = new();
+
+        [Tooltip("Size of a group across its pop: 0 = it starts, 1 = done; a value of 1 is its own size. Past 1 and " +
+                 "back reads as a spring. Ends at 1.")]
+        [SerializeField] private AnimationCurve popCurve =
+            new(new Keyframe(0f, 0f, 0f, 5.4f), new Keyframe(0.53f, 1.18f, 0f, 0f), new Keyframe(1f, 1f, 0f, 0f));
 
         // The last mode announced and the build panel switch — the table is applied from both, whichever
         // changes. The panel starts shown, as BuildPanelToggle does.
@@ -137,13 +147,14 @@ namespace LittlePeeps
             Apply(fade: false);
         }
 
-        // A part of the HUD coming or going is news in the middle of play: it fades, like a mode change.
-        private void OnRulesChanged(PlayRulesChangedEvent _) => Apply(fade: true);
+        // A part of the HUD coming or going is news in the middle of play: it pops in if its row says so, else it
+        // fades, like a mode change.
+        private void OnRulesChanged(PlayRulesChangedEvent _) => Apply(fade: true, pop: true);
 
         // Every row, every time: the table is the state, so nothing can drift out of sync with a mode it
         // happened not to be told about. A row already where it should be is left alone (a fade in flight
         // keeps going).
-        private void Apply(bool fade)
+        private void Apply(bool fade, bool pop = false)
         {
             for (int i = 0; i < groups.Count; i++)
             {
@@ -152,6 +163,7 @@ namespace LittlePeeps
                                && (row.part == HudPart.None || rules.IsHudShown(row.part));
 
                 if (!fade) faders[i].Set(visible);
+                else if (visible && pop && row.popIn > 0f) faders[i].Pop(row.popIn, popCurve);
                 else if (visible) faders[i].Fade(true, row.fadeIn, row.fadeInDelay, row.slide);
                 else faders[i].Fade(false, row.fadeOut, 0f, row.slide);
             }

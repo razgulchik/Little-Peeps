@@ -30,6 +30,10 @@ namespace LittlePeeps
         [Tooltip("Brings the new zone up out of the sea. Empty = the zone simply appears.")]
         [SerializeField] private IslandRisePlayer risePlayer;
 
+        // The game's one rise player, for GameBootstrap to hand to whoever else grows something (the first run's
+        // guide).
+        public IslandRisePlayer RisePlayer => risePlayer;
+
         [Tooltip("Sent to look at the zone as it rises. Optional.")]
         [SerializeField] private CameraController cameraController;
 

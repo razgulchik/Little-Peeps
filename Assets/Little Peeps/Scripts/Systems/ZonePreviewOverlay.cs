@@ -10,6 +10,10 @@ namespace LittlePeeps
     // unreliable under URP 2D; quads sort like sprites). Shown and driven by ZoneSelectionUI, which is
     // the only thing that knows which offer has the focus.
     //
+    // The same look marks cells of the island for the first run's guide (ShowBlocks): the plots its fields go on.
+    // The two never meet — the plots are built on long before the first zone is picked — and either replaces the
+    // other.
+    //
     // The candidates are not island yet — they sit on water — so nothing here reads the grid beyond
     // its cell size. Keep this GameObject at the world origin with no rotation or scale: vertices are
     // built in world space.
@@ -35,6 +39,21 @@ namespace LittlePeeps
 
         private ZoneOffer shown;
 
+        // Cells drawn as one shape: a fill and an outline around them.
+        public readonly struct Block
+        {
+            public readonly HashSet<Vector2Int> Cells;
+            public readonly Color Fill;
+            public readonly Color Outline;
+
+            public Block(HashSet<Vector2Int> cells, Color fill, Color outline)
+            {
+                Cells = cells;
+                Fill = fill;
+                Outline = outline;
+            }
+        }
+
         private void Awake()
         {
             meshFilter = GetComponent<MeshFilter>();
@@ -56,7 +75,17 @@ namespace LittlePeeps
         {
             if (shown == offer && meshRenderer.enabled) return;
             shown = offer;
-            Rebuild();
+            Rebuild(offer != null
+                ? new[] { new Block(offer.Candidate.cells, Tint(offer, fillAlpha), Tint(offer, outlineAlpha)) }
+                : System.Array.Empty<Block>());
+            meshRenderer.enabled = true;
+        }
+
+        // Draw these blocks of cells instead, until the next Show, ShowBlocks or Hide.
+        public void ShowBlocks(IReadOnlyList<Block> blocks)
+        {
+            shown = null;
+            Rebuild(blocks);
             meshRenderer.enabled = true;
         }
 
@@ -99,17 +128,17 @@ namespace LittlePeeps
             return grid != null ? grid.CellSize : 1f;
         }
 
-        private void Rebuild()
+        private void Rebuild(IReadOnlyList<Block> blocks)
         {
             var verts = new List<Vector3>();
             var colors = new List<Color>();
             var tris = new List<int>();
 
-            if (shown != null)
+            float cs = CellSize();
+            foreach (var block in blocks)
             {
-                float cs = CellSize();
-                AddFill(shown, cs, verts, colors, tris);
-                AddOutline(shown, cs, verts, colors, tris);
+                AddFill(block, cs, verts, colors, tris);
+                AddOutline(block, cs, verts, colors, tris);
             }
 
             mesh.Clear();
@@ -121,36 +150,35 @@ namespace LittlePeeps
             mesh.SetTriangles(tris, 0);
         }
 
-        private Color Tint(ZoneOffer offer, float alpha)
+        private static Color Tint(ZoneOffer offer, float alpha)
         {
             var c = offer.Biome != null ? offer.Biome.previewColor : Color.white;
             c.a = alpha;
             return c;
         }
 
-        private void AddFill(ZoneOffer offer, float cs, List<Vector3> verts, List<Color> colors, List<int> tris)
+        private static void AddFill(Block block, float cs, List<Vector3> verts, List<Color> colors, List<int> tris)
         {
-            var color = Tint(offer, fillAlpha);
-            foreach (var c in offer.Candidate.Cells)
-                AddQuad(verts, colors, tris, new Vector2(c.x * cs, c.y * cs), new Vector2((c.x + 1) * cs, (c.y + 1) * cs), color);
+            foreach (var c in block.Cells)
+                AddQuad(verts, colors, tris, new Vector2(c.x * cs, c.y * cs), new Vector2((c.x + 1) * cs, (c.y + 1) * cs), block.Fill);
         }
 
-        // A strip just inside every cell edge that has no zone cell across it. Inside, so the outline
+        // A strip just inside every cell edge that has no cell of the block across it. Inside, so the outline
         // never spills onto the island.
-        private void AddOutline(ZoneOffer offer, float cs, List<Vector3> verts, List<Color> colors, List<int> tris)
+        private void AddOutline(Block block, float cs, List<Vector3> verts, List<Color> colors, List<int> tris)
         {
             if (outlineWidth <= 0f) return;
-            var color = Tint(offer, outlineAlpha);
+            var color = block.Outline;
             float w = Mathf.Min(outlineWidth, cs);
-            var candidate = offer.Candidate;
+            var cells = block.Cells;
 
-            foreach (var c in candidate.Cells)
+            foreach (var c in cells)
             {
                 float x0 = c.x * cs, y0 = c.y * cs, x1 = (c.x + 1) * cs, y1 = (c.y + 1) * cs;
-                if (!candidate.Contains(c + Vector2Int.left))  AddQuad(verts, colors, tris, new Vector2(x0, y0), new Vector2(x0 + w, y1), color);
-                if (!candidate.Contains(c + Vector2Int.right)) AddQuad(verts, colors, tris, new Vector2(x1 - w, y0), new Vector2(x1, y1), color);
-                if (!candidate.Contains(c + Vector2Int.down))  AddQuad(verts, colors, tris, new Vector2(x0, y0), new Vector2(x1, y0 + w), color);
-                if (!candidate.Contains(c + Vector2Int.up))    AddQuad(verts, colors, tris, new Vector2(x0, y1 - w), new Vector2(x1, y1), color);
+                if (!cells.Contains(c + Vector2Int.left))  AddQuad(verts, colors, tris, new Vector2(x0, y0), new Vector2(x0 + w, y1), color);
+                if (!cells.Contains(c + Vector2Int.right)) AddQuad(verts, colors, tris, new Vector2(x1 - w, y0), new Vector2(x1, y1), color);
+                if (!cells.Contains(c + Vector2Int.down))  AddQuad(verts, colors, tris, new Vector2(x0, y0), new Vector2(x1, y0 + w), color);
+                if (!cells.Contains(c + Vector2Int.up))    AddQuad(verts, colors, tris, new Vector2(x0, y1 - w), new Vector2(x1, y1), color);
             }
         }
 

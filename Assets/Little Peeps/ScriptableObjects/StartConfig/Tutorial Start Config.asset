@@ -23,10 +23,14 @@ MonoBehaviour:
     targetAspect: {x: 16, y: 9}
     aspectStrength: 3
   startBiome: {fileID: 11400000, guid: 3e2f5ab242dc40b6a1c539cfea5b4962, type: 2}
+  layout: "~.HH.~\n..HH..\nt.wm.P\n..wm.P\ntb..tP\n~b..b~"
+  layoutObjects:
+  - letter: b
+    def: {fileID: 11400000, guid: 42c2b62f2a4f8894ab418aa62750d82f, type: 2}
+  - letter: t
+    def: {fileID: 11400000, guid: 38dd3e8dcf19226de235374c68f5224c, type: 2}
   house: {fileID: 11400000, guid: 24b3b61ee172148489feb1c8cfcb8a95, type: 2}
   pier: {fileID: 11400000, guid: bba560cbe974ff841a3d97f30603d8ac, type: 2}
-  startingResources:
-  - resourceType: 1
-    amount: 2
+  startingResources: []
   startingModifiers: []
   startingUpgrades: []

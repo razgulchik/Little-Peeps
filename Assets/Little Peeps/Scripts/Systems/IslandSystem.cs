@@ -140,7 +140,10 @@ namespace LittlePeeps
         // The pier is start content like the house: it stands on the start's east coast for the whole
         // run, and the generator keeps the sea in front of it open through every age. So are `extras`, each kept
         // a place beside the pier.
-        public void GenerateForRun(int seed = 0, IslandRules rules = null, BiomeDef startBiome = null, StructureDef house = null, StructureDef pier = null, IReadOnlyList<StructureDef> extras = null)
+        //
+        // `layout`: the start drawn by hand instead of shaped from the seed; the seed then decides only the ages'
+        // zones. One that breaks the generator's rules is reported, and the start is generated after all.
+        public void GenerateForRun(int seed = 0, IslandRules rules = null, BiomeDef startBiome = null, StructureDef house = null, StructureDef pier = null, IReadOnlyList<StructureDef> extras = null, IslandLayout layout = null)
         {
             if (seed == 0) seed = Random.Range(1, int.MaxValue);
             this.house = house;
@@ -149,7 +152,7 @@ namespace LittlePeeps
             if (extras != null)
                 for (int i = 0; i < extras.Count; i++)
                     if (extras[i] != null) this.extras.Add(extras[i]);
-            Build(seed, rules ?? new IslandRules(), startBiome);
+            Build(seed, rules ?? new IslandRules(), startBiome, layout);
         }
 
         // The zones this age may grow into: one per biome, each already populated, for the player to
@@ -347,21 +350,43 @@ namespace LittlePeeps
             Generator = new IslandGenerator(rules, seed);
         }
 
-        private void Build(int seed, IslandRules rules, BiomeDef startBiome)
+        // The start as `layout` draws it. False when it cannot be used — said here, with the reason.
+        private bool TryDrawnStart(IslandLayout layout, BiomeDef startBiome, IReadOnlyList<Footprint> extraShapes,
+                                   out IslandCandidate start, out IslandSectionContent content)
+        {
+            content = null;
+            string problem = null;
+            if (Generator.TryStartFrom(layout.Land, out start, out problem))
+            {
+                if (startBiome == null) return true;
+                content = IslandContent.FromLayout(layout, startBiome.profile, house != null ? house.Footprint : default,
+                                                   pier != null ? pier.Footprint : default, extraShapes, out problem);
+                if (content != null) return true;
+            }
+
+            Debug.LogError($"IslandSystem: the start island drawn in the Start Config cannot be used — {problem}. " +
+                           "The start is generated instead.", this);
+            return false;
+        }
+
+        private void Build(int seed, IslandRules rules, BiomeDef startBiome, IslandLayout layout = null)
         {
             ValidateBiomes(startBiome);
             startBiome = Usable(startBiome);
 
             var clock = Stopwatch.StartNew();
             NewIsland(seed, rules);
-            var start = Generator.GenerateStart();
 
+            var extraShapes = new List<Footprint>(extras.Count);
+            foreach (var extra in extras) extraShapes.Add(extra.Footprint);
+
+            IslandCandidate start = null;
             IslandSectionContent content = null;
-            if (startBiome != null)
-            {
-                var extraShapes = new List<Footprint>(extras.Count);
-                foreach (var extra in extras) extraShapes.Add(extra.Footprint);
+            bool drawn = layout != null && TryDrawnStart(layout, startBiome, extraShapes, out start, out content);
+            if (!drawn) start = Generator.GenerateStart();
 
+            if (!drawn && startBiome != null)
+            {
                 content = Generator.Populate(start, startBiome.profile, house != null ? house.Footprint : default,
                                              pier != null ? pier.Footprint : default, extraShapes);
                 if (content == null)

@@ -28,12 +28,19 @@ namespace LittlePeeps
         [SerializeField, Min(0f)] private float slideDuration = 0.1f;
         [SerializeField] private Ease slideEase = Ease.OutQuad;
 
+        [Tooltip("What the art's colours are multiplied by while the tab is locked (the first run locks the tabs " +
+                 "it has no use for yet).")]
+        [SerializeField] private Color lockedTint = new(0.5f, 0.5f, 0.5f, 1f);
+
         private bool hovered;
         private bool selected;
+        private bool locked;
+        private Graphic[] art;       // everything drawn under `visual`, and its authored colours
+        private Color[] artColors;
         private float restX;   // the visual's authored x — the slide is an offset from it
         private MotionHandle slideMotion;
 
-        private float TargetX => restX + (hovered || selected ? slideOffset : 0f);
+        private float TargetX => restX + ((hovered && !locked) || selected ? slideOffset : 0f);
 
         private void Reset()
         {
@@ -72,6 +79,23 @@ namespace LittlePeeps
         {
             selected = value;
             if (selectedIndicator != null) selectedIndicator.SetActive(value);
+            Slide();
+        }
+
+        // Dimmed, deaf to the click, and still under the pointer.
+        public void SetLocked(bool value)
+        {
+            if (locked == value) return;
+            locked = value;
+            if (button != null) button.interactable = !value;
+
+            if (art == null)
+            {
+                art = visual != null ? visual.GetComponentsInChildren<Graphic>(true) : Array.Empty<Graphic>();
+                artColors = Array.ConvertAll(art, graphic => graphic.color);
+            }
+            for (int i = 0; i < art.Length; i++)
+                art[i].color = value ? artColors[i] * lockedTint : artColors[i];
             Slide();
         }
 

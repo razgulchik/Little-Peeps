@@ -63,6 +63,7 @@ namespace LittlePeeps.Tests
         {
             Assert.IsNull(StructureHint.LockLine(StructureLock.None, 3));
             Assert.IsNull(StructureHint.LockLine(StructureLock.Limit, 3));
+            Assert.IsNull(StructureHint.LockLine(StructureLock.Rules, 3));
         }
 
         // --- Fill ------------------------------------------------------------------------------------

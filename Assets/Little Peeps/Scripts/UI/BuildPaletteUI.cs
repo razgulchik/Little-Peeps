@@ -27,7 +27,7 @@ namespace LittlePeeps
 
         private PlacementController placement;   // from UIServices: the tool in hand
         private ResourceSystem wallet;           // from UIServices: the cards' wallet
-        private IPlayRules rules = PlayRules.Normal;   // from UIServices: which cards may be shown at all
+        private IPlayRules rules = PlayRules.Normal;   // from UIServices: which cards are shown, and which of them open
 
         private readonly Dictionary<BuildTab, List<BuildCardUI>> tabCards = new();
         private readonly List<BuildCardUI> cards = new();   // every card spawned so far, whatever its tab
@@ -127,7 +127,7 @@ namespace LittlePeeps
             {
                 var def = card.Def;
                 bool hidden = (def.hideCardUntilPerk && def.LockState(currentAge, run) == StructureLock.Perk)
-                              || !rules.IsBuildable(def);
+                              || !rules.IsBuildCardShown(def);
                 card.gameObject.SetActive(!hidden);
             }
         }
@@ -213,6 +213,7 @@ namespace LittlePeeps
             StructureDef def = card.Def;
             card.ShowCount(run);   // first: the limit text in SetLocked reads the count
             StructureLock state = def.LockState(currentAge, run);
+            if (state == StructureLock.None && !rules.IsBuildable(def)) state = StructureLock.Rules;
             card.SetLocked(state);
             card.SetAffordable(wallet == null || wallet.CanAfford(def, run != null ? run.CountOf(def) : 0));
 
@@ -259,8 +260,9 @@ namespace LittlePeeps
             if (live && e.Perk is UnlockStructurePerkDef) RefreshCards(refreshLayout: true);
         }
 
-        // The rules took a card away or gave one back (the first run hands its cards out one at a time). Laid
-        // out now if live, else on waking, which lays the tab out anyway. A card taken away goes out of the hand.
+        // The rules took a card away or gave one back, shut one or opened it (the first run hands its cards out bit
+        // by bit). Laid out now if live, else on waking, which lays the tab out anyway. A card taken away or shut
+        // goes out of the hand.
         private void OnRulesChanged(PlayRulesChangedEvent _)
         {
             if (placement != null && placement.HeldStructure != null && !rules.IsBuildable(placement.HeldStructure))

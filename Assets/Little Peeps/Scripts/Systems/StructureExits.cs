@@ -73,7 +73,7 @@ namespace LittlePeeps
         }
 
         // The exit whose heading is nearest `toward` (unit length), taken as it is — no jitter: a launch someone
-        // aims (IPlayRules.TryLaunchDirection, the first run's house sending its peep along the bushes). False
+        // aims (IPlayRules.TryLaunchDirection, the first run's house sending its peep through the plots). False
         // when the structure is sealed in, as TryPickExit.
         public static bool TryPickExitToward(IslandGrid grid, Vector2Int origin, Footprint footprint, int border,
                                              List<Vector2> buffer, float clearance, Vector2 toward,

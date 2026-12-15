@@ -38,7 +38,8 @@ namespace LittlePeeps
         public static string CountLine(bool hasLimit, int standing, int limit) =>
             hasLimit ? $"Count: {standing} of {limit}" : "No limits";
 
-        // Null while the card is open — and at the limit too: the count line already reads "2 of 2".
+        // Null while the card is open — at the limit too: the count line already reads "2 of 2" — and while a play
+        // rule keeps it shut, which the player can do nothing about.
         public static string LockLine(StructureLock state, int requiredAge) => state switch
         {
             StructureLock.Age => $"Opens on the Age {RomanNumeral.From(requiredAge)}",

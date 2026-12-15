@@ -51,6 +51,11 @@ namespace LittlePeeps
             if (rise.IsOver) Finish();   // an empty section: nothing to play
         }
 
+        // Pop these structures up on land that stands already, the way a zone's do after its land: the same curve,
+        // dust and sound, one after another. They must be switched off already; each is switched on at its own pop.
+        public void PlayContent(IReadOnlyList<StructureInstance> content, Action onDone = null) =>
+            Play(IslandSection.NoLand, content, onDone);
+
         // The tap's first step: the rest of the rise faster.
         public void SpeedUp() => rise?.SpeedUp();
 

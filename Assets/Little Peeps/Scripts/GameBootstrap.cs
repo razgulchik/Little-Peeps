@@ -243,7 +243,8 @@ namespace LittlePeeps
 
             var director = new TutorialDirector(tutorial, runManager, prestigeSystem, spawnSystem, resourceSystem,
                                                 offeringSystem, ageSystem, islandSystem,
-                                                uiRoot != null ? uiRoot.TutorialWindow : null);
+                                                uiRoot != null ? uiRoot.TutorialWindow : null,
+                                                ageSequencer != null ? ageSequencer.RisePlayer : null, zonePreview);
 
             bool testAllows = !TestMode.IsOn || (testMode != null && testMode.RunTutorial);
             runManager.UseTutorialStart(tutorial.startConfig, () => testAllows && director.IsDue);

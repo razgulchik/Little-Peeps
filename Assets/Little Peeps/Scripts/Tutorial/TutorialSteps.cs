@@ -18,7 +18,7 @@ namespace LittlePeeps
         public abstract bool IsDone(TutorialDirector d);
         public virtual void Exit(TutorialDirector d) { }
 
-        // The step after this one; the next in order unless the run took another turn.
+        // The step after this one: the next number, unless the step says otherwise.
         public virtual TutorialDirector.Step Next(TutorialDirector d) => Id + 1;
 
         // Where the player is, as "section.stage" — the plan's section (1 the peep … 7 the wrath and the wisdoms)
@@ -31,16 +31,14 @@ namespace LittlePeeps
         public virtual TutorialPointer Pointer(TutorialDirector d) => TutorialPointer.None;
 
         public virtual void OnTapped(TutorialDirector d, PeepsTappedEvent e) { }
-        public virtual void OnFieldHarvested(TutorialDirector d) { }
         public virtual void OnMessageRead(TutorialDirector d) { }
 
         public static TutorialStep Create(TutorialDirector.Step id) => id switch
         {
             TutorialDirector.Step.TapPeeps => new TapPeepsStep(),
             TutorialDirector.Step.TiredHome => new TiredHomeStep(),
-            TutorialDirector.Step.BuildWheat => new BuildWheatStep(),
-            TutorialDirector.Step.CollectFood => new CollectFoodStep(),
-            TutorialDirector.Step.BuildBamboo => new BuildBambooStep(),
+            TutorialDirector.Step.Gather => new GatherStep(),
+            TutorialDirector.Step.BuildFields => new BuildFieldsStep(),
             TutorialDirector.Step.Offering1 => new OfferingStep(TutorialDirector.Step.Offering1),
             TutorialDirector.Step.Perk => new PerkStep(),
             TutorialDirector.Step.SaveForExpand => new SaveForExpandStep(),
@@ -58,8 +56,9 @@ namespace LittlePeeps
         }
     }
 
-    // 1a. The peep, and the tap. Its stamina stands still meanwhile (the rules); once the taps are learned every
-    // peep out has only a short outing left, so the tired lesson follows while this one is fresh.
+    // 1a. The peep, and the tap, on a bare island: its stamina stands still meanwhile (the rules), so whatever it
+    // could gather it would gather for ever. Once the taps are learned every peep out has only a short outing
+    // left, so the tired lesson follows while this one is fresh.
     internal sealed class TapPeepsStep : TutorialStep
     {
         private int taps;
@@ -122,74 +121,71 @@ namespace LittlePeeps
         public override TutorialPointer Pointer(TutorialDirector d) => asked ? AtPeep(d, tired: true) : TutorialPointer.None;
     }
 
-    // 2. A field on a marked cell — on the peep's line, so it is harvested every outing.
-    internal sealed class BuildWheatStep : TutorialStep
+    // 2. The resource bar pops up (the rules show it from this step on), then the bushes and birches grow, the peep
+    // waiting at home for them; then it gathers what all the plots cost together. Nobody is told to tap: the first
+    // steps were about that. Hurried when it drags.
+    internal sealed class GatherStep : TutorialStep
     {
-        public override TutorialDirector.Step Id => TutorialDirector.Step.BuildWheat;
+        private float sinceBar;
+        private float waited;
+
+        public override TutorialDirector.Step Id => TutorialDirector.Step.Gather;
 
         public override string Label(TutorialDirector d) => "2.1";
 
-        public override void Enter(TutorialDirector d)
+        // A run picked up on this step has them standing already: straight to the gathering.
+        public override void Tick(TutorialDirector d, float dt)
         {
-            d.WheatCell = d.ChooseCell(d.Def.wheat);
-            d.Ask(d.Def.wheatWindow);
+            if (!d.NatureStands)
+            {
+                sinceBar += dt;
+                if (sinceBar >= d.Def.natureDelay) d.GrowNature();
+                return;
+            }
+
+            waited += dt;
+            if (waited > d.Def.gatherPatience) d.Hurry();
         }
 
-        public override bool IsDone(TutorialDirector d) => d.CountOf(d.Def.wheat) >= 1;
+        public override bool IsDone(TutorialDirector d) => d.NatureStands && d.PlotsCovered;
 
-        public override string Goal(TutorialDirector d) => string.Format(d.Def.wheatGoal, 0);
+        public override void Exit(TutorialDirector d) => d.SendPeepsHome();
 
-        public override TutorialPointer Pointer(TutorialDirector d) => d.BuildPointer(d.Def.wheat, d.WheatCell);
+        public override string Goal(TutorialDirector d) =>
+            d.NatureStands ? string.Format(d.Def.gatherGoal, d.PlotsPriceText()) : null;
+
+        public override string Hint(TutorialDirector d) => d.NatureStands ? d.Def.gatherHint : null;
     }
 
-    // 2. The field harvested a few times from the message on — the player watches it pay — and food enough for
-    // the bamboo, which the bushes have nearly always brought in already. Hurried when it drags.
-    internal sealed class CollectFoodStep : TutorialStep
+    // 2. A field on every plot: the wheat's, then the bamboo's — in either order, the pointer only leads. Over when
+    // they all stand finished, so the peep's first way out (the rules hold it at home meanwhile) is through them.
+    internal sealed class BuildFieldsStep : TutorialStep
     {
-        private float waited;
-        private int harvests;
-
-        public override TutorialDirector.Step Id => TutorialDirector.Step.CollectFood;
+        public override TutorialDirector.Step Id => TutorialDirector.Step.BuildFields;
+        public override TutorialDirector.Step Next(TutorialDirector d) => TutorialDirector.Step.Offering1;
 
         public override string Label(TutorialDirector d) => "2.2";
 
-        public override void Enter(TutorialDirector d) => d.Ask(d.Def.foodWindow);
-
-        public override void Tick(TutorialDirector d, float dt)
+        public override void Enter(TutorialDirector d)
         {
-            waited += dt;
-            if (waited > d.Def.foodPatience) d.Hurry();
+            if (!d.Plots.AllTaken) d.Ask(d.Def.buildWindow);
         }
 
-        public override void OnFieldHarvested(TutorialDirector d) => harvests++;
+        public override bool IsDone(TutorialDirector d) => d.Plots.AllTaken && !d.FieldsUnderConstruction;
 
-        public override bool IsDone(TutorialDirector d) =>
-            harvests >= d.Def.harvestsToLearn && d.Held(ResourceType.Food) >= Price(d);
+        public override string Goal(TutorialDirector d)
+        {
+            var plots = d.Plots;
+            return string.Format(d.Def.buildGoal, plots.Built(d.Def.wheat), plots.Wanted(d.Def.wheat),
+                                 plots.Built(d.Def.bamboo), plots.Wanted(d.Def.bamboo));
+        }
 
-        public override string Goal(TutorialDirector d) =>
-            string.Format(d.Def.fieldGoal, Mathf.Min(harvests, d.Def.harvestsToLearn), d.Def.harvestsToLearn);
-
-        public override string Hint(TutorialDirector d) => d.Def.foodHint;
-
-        public override TutorialPointer Pointer(TutorialDirector d) => AtPeep(d);
-
-        private static float Price(TutorialDirector d) => d.PriceOf(d.Def.bamboo, ResourceType.Food);
-    }
-
-    // 2. The bamboo, on its marked cell. No message: the goal line says it all.
-    internal sealed class BuildBambooStep : TutorialStep
-    {
-        public override TutorialDirector.Step Id => TutorialDirector.Step.BuildBamboo;
-
-        public override string Label(TutorialDirector d) => "2.3";
-
-        public override void Enter(TutorialDirector d) => d.BambooCell = d.ChooseCell(d.Def.bamboo);
-
-        public override bool IsDone(TutorialDirector d) => d.CountOf(d.Def.bamboo) >= 1;
-
-        public override string Goal(TutorialDirector d) => string.Format(d.Def.bambooGoal, 0);
-
-        public override TutorialPointer Pointer(TutorialDirector d) => d.BuildPointer(d.Def.bamboo, d.BambooCell);
+        public override TutorialPointer Pointer(TutorialDirector d)
+        {
+            if (d.Plots.AllTaken) return TutorialPointer.None;
+            var def = d.Plots.IsLeft(d.Def.wheat) ? d.Def.wheat : d.Def.bamboo;
+            return d.BuildPointer(def, d.Plots.Next(def));
+        }
     }
 
     // 3 and 5. An offering to pay: the first with a message and a look at the bar, the second after the
@@ -267,8 +263,10 @@ namespace LittlePeeps
                                       : TutorialPointer.None;
     }
 
-    // 5. Saving for the expansion, nothing built meanwhile (the rules); the offering waits for it. Then the
-    // Forest. Over when the new age is bought and the island has grown — normal play again.
+    // 5. Saving for the expansion; the offering waits for it. Wood has piled up by now and food is short, so the
+    // player is told of the way out — spend the wood on more fields — and the build panel hands out those alone
+    // (the rules); whether they take it is up to them. Then the Forest. Over when the new age is bought and the
+    // island has grown — normal play again.
     internal sealed class SaveForExpandStep : TutorialStep
     {
         private float held;
@@ -295,6 +293,9 @@ namespace LittlePeeps
             if (d.Mode == UIMode.ZonePick) return d.Def.zoneHint;
             return CanBuy(d) ? d.Def.pressExpandGoal : string.Format(d.Def.saveGoal, d.AgePriceText());
         }
+
+        public override string Hint(TutorialDirector d) =>
+            d.Mode != UIMode.ZonePick && !CanBuy(d) ? d.Def.saveHint : null;
 
         public override TutorialPointer Pointer(TutorialDirector d)
         {

@@ -80,11 +80,7 @@ namespace LittlePeeps
             for (; attempt < rules.attempts; attempt++)
             {
                 var initial = massSource(rng, rules.startArea, rules.minWidth);
-                if (initial.Count >= lower && initial.Count <= upper
-                    && !IslandShape.NarrowLand(initial, rules.minWidth)
-                    && IslandShape.Connected(initial)
-                    && IslandShape.Holes(initial).Count == 0
-                    && IslandShape.PocketCells(initial, rules.minBay, rules.depthRatio).Count == 0)
+                if (initial.Count >= lower && initial.Count <= upper && StartProblem(initial) == null)
                 {
                     families.Add(IslandShape.Silhouette(initial));
                 }
@@ -100,6 +96,35 @@ namespace LittlePeeps
             var start = IslandShape.OrientMass(rng, chosen.Cells);
             var box = IslandShape.Bounds(start);
             return new IslandCandidate(start, 0, 0, 0, box.Width / (double)box.Height);
+        }
+
+        // The starting island in a shape given rather than sampled (IslandLayout), as a candidate to populate and
+        // commit like GenerateStart's. Held to the same shape rules, since every later zone is grown against it;
+        // not to the start's area, which is only what the sampling aims at. False with the rule it breaks.
+        public bool TryStartFrom(IReadOnlyCollection<Vector2Int> cells, out IslandCandidate candidate, out string problem)
+        {
+            if (sections.Count > 0) throw new InvalidOperationException("The island already has a start.");
+
+            candidate = null;
+            var start = new HashSet<Vector2Int>(cells);
+            problem = start.Count == 0 ? "it has no land" : StartProblem(start);
+            if (problem != null) return false;
+
+            LastAttempts = 1;
+            LastFill = 0;
+            var box = IslandShape.Bounds(start);
+            candidate = new IslandCandidate(start, 0, 0, 0, box.Width / (double)box.Height);
+            return true;
+        }
+
+        // Which shape rule a start breaks; null when it breaks none.
+        private string StartProblem(HashSet<Vector2Int> start)
+        {
+            if (IslandShape.NarrowLand(start, rules.minWidth)) return $"it is narrower than {rules.minWidth} cells somewhere";
+            if (!IslandShape.Connected(start)) return "it is not one piece";
+            if (IslandShape.Holes(start).Count > 0) return "it has water inside";
+            if (IslandShape.PocketCells(start, rules.minBay, rules.depthRatio).Count > 0) return "it has a bay too narrow or too deep";
+            return null;
         }
 
         // Up to `count` candidate zones, each valid alone against the current island, no two from the

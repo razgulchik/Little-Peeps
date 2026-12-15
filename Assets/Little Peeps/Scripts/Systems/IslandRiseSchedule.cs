@@ -140,13 +140,14 @@ namespace LittlePeeps
             splashDraws = new float[n];
             sparkleDraws = new float[n];
 
+            // No land to bring up: the content alone, on land that stands already. Its pops start at once — there
+            // is no wave to wait for — and the last one ends it: the finale is the new land's.
             if (n == 0)
             {
                 steps = Array.Empty<int>();
-                itemStarts = Array.Empty<float>();
-                itemDurations = Array.Empty<float>();
-                itemOrder = Array.Empty<int>();
-                itemOnRiver = Array.Empty<bool>();
+                (itemStarts, itemDurations, itemOrder) = ScheduleItems(timing, items, seed, act2: 0f);
+                itemOnRiver = OnRiver(items);
+                Finale = Duration = EndOfItems(0f);
                 return;
             }
 
@@ -170,15 +171,28 @@ namespace LittlePeeps
             for (int rank = 0; rank < n; rank++) notes[cellOrder[rank]] = rank;
 
             float end = SettleOf(cellOrder[n - 1]);
-            (itemStarts, itemDurations, itemOrder) = ScheduleItems(timing, items, seed);
-            itemOnRiver = new bool[itemStarts.Length];
-            for (int j = 0; j < itemOnRiver.Length; j++) itemOnRiver[j] = items[j].flowIndex >= 0;
-            for (int j = 0; j < itemStarts.Length; j++) end = Mathf.Max(end, itemStarts[j] + itemDurations[j]);
+            (itemStarts, itemDurations, itemOrder) =
+                ScheduleItems(timing, items, seed, act2: timing.leadIn + timing.cascade * timing.contentStart);
+            itemOnRiver = OnRiver(items);
 
-            Finale = end + timing.finaleDelay;
+            Finale = EndOfItems(end) + timing.finaleDelay;
             int deepest = 0;
             foreach (int s in steps) deepest = Math.Max(deepest, s);
             Duration = Finale + Mathf.Max(timing.finaleLength, deepest / breathSpeed + breathTime);
+        }
+
+        private static bool[] OnRiver(IReadOnlyList<IslandRiseItem> items)
+        {
+            var onRiver = new bool[items?.Count ?? 0];
+            for (int j = 0; j < onRiver.Length; j++) onRiver[j] = items[j].flowIndex >= 0;
+            return onRiver;
+        }
+
+        // When the last pop is over, `end` at the earliest.
+        private float EndOfItems(float end)
+        {
+            for (int j = 0; j < itemStarts.Length; j++) end = Mathf.Max(end, itemStarts[j] + itemDurations[j]);
+            return end;
         }
 
         public bool TryGetIndex(Vector2Int cell, out int i) => index.TryGetValue(cell, out i);
@@ -388,9 +402,9 @@ namespace LittlePeeps
         // ---- act 2 ----
 
         // The pops follow the land: ordered by when the last of their cells settles, spread evenly over
-        // contentSpread from contentStart on, and never before their own land is down.
+        // contentSpread from `act2` on, and never before their own land is down.
         private (float[] starts, float[] durations, int[] order) ScheduleItems(
-            IslandRiseTiming timing, IReadOnlyList<IslandRiseItem> items, int seed)
+            IslandRiseTiming timing, IReadOnlyList<IslandRiseItem> items, int seed, float act2)
         {
             int m = items?.Count ?? 0;
             var popStarts = new float[m];
@@ -410,7 +424,6 @@ namespace LittlePeeps
             for (int j = 0; j < m; j++) order[j] = j;
             Array.Sort(order, (a, b) => ready[a] != ready[b] ? ready[a].CompareTo(ready[b]) : a.CompareTo(b));
 
-            float act2 = timing.leadIn + timing.cascade * timing.contentStart;
             for (int rank = 0; rank < m; rank++)
             {
                 int j = order[rank];

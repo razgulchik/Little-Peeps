@@ -129,7 +129,8 @@ namespace LittlePeeps
         // ---- control ----
 
         // Bring `section` (already on the drawing's grid, and hidden on it) up out of the sea and pop
-        // `content` up on it. False, with nothing started, when there is nothing to play it with.
+        // `content` up on it. A section with no cells plays the content alone, on land that stands already.
+        // False, with nothing started, when there is nothing to play it with.
         public bool Start(IslandRiseProfile profile, IslandDrawing drawing, IslandSection section,
                           IReadOnlyList<StructureInstance> content, int seed)
         {
@@ -493,7 +494,11 @@ namespace LittlePeeps
             Kick();
         }
 
-        private void OnFinale() => PlaySound(profile.finaleClip, profile.finaleVolume, 1f);
+        // The new land's: content popping alone ends without one.
+        private void OnFinale()
+        {
+            if (schedule.Cells.Count > 0) PlaySound(profile.finaleClip, profile.finaleVolume, 1f);
+        }
 
         // The sparkles travel with the breath: a cell goes off as the breath reaches it, if it is one of the
         // profile's share.

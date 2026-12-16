@@ -52,7 +52,7 @@ namespace LittlePeeps
         protected static TutorialPointer AtPeep(TutorialDirector d, bool tired = false)
         {
             var peep = d.PeepOnField(tired);
-            return peep != null ? TutorialPointer.AtWorld(peep.transform.position) : TutorialPointer.None;
+            return peep != null ? TutorialPointer.AtWorld(peep.DrawnRect) : TutorialPointer.None;
         }
     }
 

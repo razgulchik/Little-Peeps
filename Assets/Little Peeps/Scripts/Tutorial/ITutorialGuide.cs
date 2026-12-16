@@ -27,7 +27,7 @@ namespace LittlePeeps
     {
         None,
         Build,        // Structure, and the cell to put it on (World, when HasCell)
-        World,        // a point on the island: a peep
+        World,        // a thing on the island: a peep
         TimeBar,      // the offering cycle's bar
         PayButton,    // Pay the Offering
         WrathButton,  // Face the Wrath
@@ -42,7 +42,7 @@ namespace LittlePeeps
     {
         public PointerKind Kind;
         public StructureDef Structure;
-        public Vector2 World;
+        public Rect World;   // what must stay in sight under the arrow; of no size = the arrow points right at it
         public bool HasCell;
         public PerkDef Perk;
         public BiomeDef Biome;
@@ -50,6 +50,6 @@ namespace LittlePeeps
 
         public static TutorialPointer None => default;
         public static TutorialPointer At(PointerKind kind) => new() { Kind = kind };
-        public static TutorialPointer AtWorld(Vector2 world) => new() { Kind = PointerKind.World, World = world };
+        public static TutorialPointer AtWorld(Rect world) => new() { Kind = PointerKind.World, World = world };
     }
 }

@@ -137,19 +137,25 @@ namespace LittlePeeps
             return true;
         }
 
-        // A point on the island, through the island's camera onto this (screen-space overlay) Canvas.
-        private bool TryWorld(Vector2 world, out Rect target)
+        // A rect on the island, through the island's camera onto this (screen-space overlay) Canvas — so it is as
+        // big here as the thing is drawn at the current zoom.
+        private bool TryWorld(Rect world, out Rect target)
         {
             target = default;
             var cam = cameraController != null ? cameraController.ViewCamera : null;
             if (cam == null) return false;
+            if (!TryWorldPoint(cam, world.min, out Vector2 min) || !TryWorldPoint(cam, world.max, out Vector2 max)) return false;
 
-            Vector3 screen = cam.WorldToScreenPoint(world);
-            if (screen.z < 0f) return false;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform, screen, null,
-                                                                         out Vector2 local)) return false;
-            target = new Rect(local, Vector2.zero);
+            target = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
             return true;
+        }
+
+        private bool TryWorldPoint(Camera cam, Vector2 world, out Vector2 local)
+        {
+            local = default;
+            Vector3 screen = cam.WorldToScreenPoint(world);
+            return screen.z >= 0f
+                && RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform, screen, null, out local);
         }
 
         // Above the target pointing down, or below it pointing up when there is no room above.

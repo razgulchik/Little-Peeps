@@ -504,12 +504,13 @@ namespace LittlePeeps
         internal TutorialPointer BuildPointer(StructureDef def, Vector2Int? cell)
         {
             var grid = island != null ? island.Grid : null;
+            bool hasCell = cell.HasValue && grid != null;
             return new TutorialPointer
             {
                 Kind = PointerKind.Build,
                 Structure = def,
-                HasCell = cell.HasValue && grid != null,
-                World = cell.HasValue && grid != null ? grid.OriginToWorldCenter(cell.Value, def.size) : Vector2.zero,
+                HasCell = hasCell,
+                World = hasCell ? new Rect(grid.OriginToWorldCenter(cell.Value, def.size), Vector2.zero) : Rect.zero,
             };
         }
 

@@ -130,6 +130,7 @@ namespace LittlePeeps
 
         private Rigidbody2D rb;
         private Collider2D bodyCollider;
+        private SpriteRenderer model;   // what ProfessionView draws the body on
         private float baseSpeed;
 
         // What the autopilot's eyes (BilliardAim) have to know to cast this unit's body the way the physics
@@ -148,6 +149,19 @@ namespace LittlePeeps
         // when it is out (ConstructionArea).
         public Collider2D Body => bodyCollider;
         public Vector2 BodyCenter => (Vector2)transform.position + BodyOffset;
+
+        // The body as it is drawn, feet to head, in the world — the model alone, no tired icon, no shadow. For
+        // whoever has to stay clear of the picture rather than the physics: the first run's pointer. A unit with
+        // no model is the point it stands on.
+        public Rect DrawnRect
+        {
+            get
+            {
+                if (model == null) return new Rect(transform.position, Vector2.zero);
+                var bounds = model.bounds;
+                return new Rect(bounds.min, bounds.size);
+            }
+        }
 
         // Where the unit is heading and how fast, world units per second — zero off the field. What a field it
         // crosses bends along (LeanView): a trigger never turns the unit, so on entry this is its path.
@@ -200,6 +214,9 @@ namespace LittlePeeps
         {
             rb = GetComponent<Rigidbody2D>();
             bodyCollider = GetComponentInChildren<Collider2D>(true);
+
+            var view = GetComponentInChildren<ProfessionView>(true);
+            if (view != null) model = view.GetComponent<SpriteRenderer>();
         }
 
         private void OnEnable()

@@ -7,8 +7,10 @@ namespace LittlePeeps
 {
     // The end of an offering cycle: the gods demand their offering. Two answers — Pay the Offering (only
     // while the stock covers the quota) and Face the Wrath (always, held to confirm, since it ends the run)
-    // — over what the gods want, every resource red while the stock is short of it. OfferingEndState asks
-    // through Show and acts on the answer; this owns the CONTENT and the clicks, nothing else.
+    // — over what the gods want, every resource red while the stock is short of it. An offering that cannot
+    // be paid has no Pay button at all: the wrath is the one answer left, and it stands in the middle.
+    // OfferingEndState asks through Show and acts on the answer; this owns the CONTENT and the clicks,
+    // nothing else.
     //
     // A screen: a question with content of its own (icons, amounts). So its visibility is a row in
     // UIVisibility (OfferingEnd) like every screen's, and the object must stay ACTIVE for PerkSelectionUI's
@@ -25,14 +27,10 @@ namespace LittlePeeps
     public class OfferingWindow : MonoBehaviour, IUIElement
     {
         [Header("Answers")]
+        [Tooltip("Hidden while the stock cannot pay.")]
         [SerializeField] private Button payButton;
 
-        [Tooltip("Optional. Dims the whole Pay button — frame and words — while the stock cannot pay.")]
-        [SerializeField] private CanvasGroup payGroup;
-
-        [Tooltip("Pay button's opacity while the stock cannot pay.")]
-        [Range(0f, 1f)] [SerializeField] private float payDisabledAlpha = 0.5f;
-
+        [Tooltip("Stands where the prefab puts it beside Pay, and in the middle of its parent when Pay is hidden.")]
         [SerializeField] private HoldButton wrathButton;
 
         [Header("Quota")]
@@ -58,10 +56,12 @@ namespace LittlePeeps
         private Action onOffer;
         private Action onWrath;
         private bool canOffer;
+        private Vector2? wrathBesidePay;   // where the prefab puts the wrath, read once before it is first moved
 
         public bool IsOpen { get; private set; }
 
         // The two answers on screen — for a pointer that shows the player which one to give (TutorialPointerUI).
+        // Pay's object is inactive while it is hidden.
         public RectTransform PayRect => payButton != null ? (RectTransform)payButton.transform : null;
         public RectTransform WrathRect => wrathButton != null ? (RectTransform)wrathButton.transform : null;
 
@@ -80,10 +80,10 @@ namespace LittlePeeps
                                "answered through it.", this);
         }
 
-        // Ask. The answer arrives as exactly one call to onOffer or onWrath. `canOffer` false greys Pay out —
-        // the window still shows the offering, it just cannot be paid now. `canWrath` false does the same to
-        // the wrath (a play rule: the first run's first offerings are to be paid); the caller never passes it
-        // with `canOffer` false — the question must keep an answer. Every Show sets both afresh.
+        // Ask. The answer arrives as exactly one call to onOffer or onWrath. `canOffer` false hides Pay —
+        // the window still shows the offering, it just cannot be paid now. `canWrath` false makes the wrath
+        // deaf to a hold (a play rule: the first run's first offerings are to be paid); the caller never
+        // passes it with `canOffer` false — the question must keep an answer. Every Show sets both afresh.
         //
         // Returns whether the window can actually take an answer. False when the object is inactive (the
         // CanvasGroup cannot show anything then) or a button is missing: a caller that freezes the game
@@ -110,8 +110,7 @@ namespace LittlePeeps
             // OnEnable never ran (Edit Mode), and a second Show must not add a second listener.
             Wire();
 
-            payButton.interactable = canOffer;
-            if (payGroup != null) payGroup.alpha = canOffer ? 1f : payDisabledAlpha;
+            PlaceAnswers();
             wrathButton.Interactable = canWrath || !canOffer;
 
             FillCosts(quota);
@@ -143,7 +142,24 @@ namespace LittlePeeps
             if (wrathButton != null) wrathButton.Confirmed -= OnWrath;
         }
 
-        // A greyed Pay cannot be given by any route — the button is not interactable, and this checks too.
+        // Both answers side by side as the prefab lays them out, or the wrath alone in the middle. The middle is
+        // measured between the parent's edges, whatever the button is anchored to; Floor keeps it on a whole pixel.
+        private void PlaceAnswers()
+        {
+            payButton.gameObject.SetActive(canOffer);
+
+            var wrath = (RectTransform)wrathButton.transform;
+            wrathBesidePay ??= wrath.anchoredPosition;
+            wrath.anchoredPosition = wrathBesidePay.Value;
+            if (canOffer) return;
+
+            Rect area = ((RectTransform)wrath.parent).rect;
+            float left = wrath.localPosition.x + wrath.rect.xMin;
+            float middle = area.xMin + Mathf.Floor((area.width - wrath.rect.width) / 2f);
+            wrath.anchoredPosition += new Vector2(middle - left, 0f);
+        }
+
+        // A hidden Pay cannot be given by any route — it is not there to click, and this checks too.
         private void OnPay()
         {
             if (canOffer) Answer(onOffer);

@@ -10,9 +10,9 @@ using UnityEngine.UI;
 namespace LittlePeeps.Tests
 {
     // The window's contract: the caller hears back exactly once, only after the window has let go of both
-    // callbacks, and a greyed Pay cannot be given at all. On top of that, the quota's layout — rows centred
-    // one by one, whole pixels — because a grid that left a short row hanging on the left is the obvious
-    // "simplification" to undo it.
+    // callbacks, and an offering the stock cannot pay has no Pay to give — the wrath stands alone in the
+    // middle. On top of that, the quota's layout — rows centred one by one, whole pixels — because a grid that
+    // left a short row hanging on the left is the obvious "simplification" to undo it.
     //
     // The answers are given the way the player gives them: Pay's onClick, and a hold on Face the Wrath with
     // its hold time at zero (release confirms; Edit Mode never ticks the timer). Native Unity objects
@@ -23,7 +23,7 @@ namespace LittlePeeps.Tests
         private OfferingWindow window;
         private Button pay;
         private HoldButton wrath;
-        private CanvasGroup payGroup;
+        private RectTransform wrathRect;
         private int offered;
         private int wrathed;
 
@@ -32,24 +32,32 @@ namespace LittlePeeps.Tests
             new ResourceCost { resourceType = ResourceType.Wood, amount = 40 },
         };
 
+        private static readonly Vector2 WrathBesidePay = new(128f, -248f);
+        private static readonly Vector2 WrathAlone = new(70f, -248f);
+
         [SetUp]
         public void SetUp()
         {
             go = new GameObject("OfferingWindow", typeof(RectTransform), typeof(CanvasGroup));
+            ((RectTransform)go.transform).sizeDelta = new Vector2(245f, 309f);
             window = go.AddComponent<OfferingWindow>();
 
-            var payGo = new GameObject("PayButton", typeof(RectTransform), typeof(CanvasGroup));
+            var payGo = new GameObject("PayButton", typeof(RectTransform));
             payGo.transform.SetParent(go.transform);
             pay = payGo.AddComponent<Button>();
-            payGroup = payGo.GetComponent<CanvasGroup>();
 
             var wrathGo = new GameObject("WrathButton", typeof(RectTransform));
             wrathGo.transform.SetParent(go.transform);
             wrath = wrathGo.AddComponent<HoldButton>();
 
+            // The prefab's own numbers: right of Pay in a window 245 wide.
+            wrathRect = (RectTransform)wrathGo.transform;
+            wrathRect.anchorMin = wrathRect.anchorMax = wrathRect.pivot = new Vector2(0f, 1f);
+            wrathRect.sizeDelta = new Vector2(105f, 47f);
+            wrathRect.anchoredPosition = WrathBesidePay;
+
             var so = new SerializedObject(window);
             so.FindProperty("payButton").objectReferenceValue = pay;
-            so.FindProperty("payGroup").objectReferenceValue = payGroup;
             so.FindProperty("wrathButton").objectReferenceValue = wrath;
             so.ApplyModifiedPropertiesWithoutUndo();
 
@@ -108,32 +116,56 @@ namespace LittlePeeps.Tests
             Assert.That(window.IsOpen, Is.False);
         }
 
-        // The window still shows the offering when the stock cannot pay it — Pay is there, greyed, and dead.
         [Test]
-        public void WhenTheStockCannotPay_PayIsGreyedAndDoesNothing()
+        public void WhenTheStockCanPay_TheAnswersStandWhereThePrefabPutsThem()
+        {
+            Ask();
+
+            Assert.That(pay.gameObject.activeSelf, Is.True);
+            Assert.That(wrathRect.anchoredPosition, Is.EqualTo(WrathBesidePay));
+        }
+
+        // The window still shows the offering when the stock cannot pay it — but there is no Pay to give.
+        [Test]
+        public void WhenTheStockCannotPay_PayIsHiddenAndDoesNothing()
         {
             Ask(canOffer: false);
 
-            Assert.That(pay.interactable, Is.False);
-            Assert.That(payGroup.alpha, Is.LessThan(1f));
+            Assert.That(pay.gameObject.activeSelf, Is.False);
 
             pay.onClick.Invoke();
 
             Assert.That(offered, Is.Zero);
-            Assert.That(window.IsOpen, Is.True, "a dead Pay must not close the window either");
+            Assert.That(window.IsOpen, Is.True, "a hidden Pay must not close the window either");
         }
 
-        // A greyed Pay must not leak into the next cycle's window.
         [Test]
-        public void EveryShowSetsPayAfresh()
+        public void WhenTheStockCannotPay_TheWrathStandsInTheMiddle_AndStillAnswers()
         {
             Ask(canOffer: false);
+
+            Assert.That(wrathRect.anchoredPosition, Is.EqualTo(WrathAlone));
+
+            HoldWrath();
+
+            Assert.That(wrathed, Is.EqualTo(1));
+        }
+
+        // Neither a hidden Pay nor a centred wrath may leak into the next cycle's window — nor may the middle
+        // creep when two cycles in a row cannot be paid.
+        [Test]
+        public void EveryShowPlacesTheAnswersAfresh()
+        {
+            Ask(canOffer: false);
+            window.Hide();
+            Ask(canOffer: false);
+            Assert.That(wrathRect.anchoredPosition, Is.EqualTo(WrathAlone));
             window.Hide();
 
             Ask(canOffer: true);
 
-            Assert.That(pay.interactable, Is.True);
-            Assert.That(payGroup.alpha, Is.EqualTo(1f));
+            Assert.That(pay.gameObject.activeSelf, Is.True);
+            Assert.That(wrathRect.anchoredPosition, Is.EqualTo(WrathBesidePay));
         }
 
         // A double click, or both answers in the same frame: the first answer is the answer.

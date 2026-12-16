@@ -2258,8 +2258,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   payButton: {fileID: 6148281544832220765}
-  payGroup: {fileID: 3118955280563905502}
-  payDisabledAlpha: 0.5
   wrathButton: {fileID: 1434369047990966749}
   costArea: {fileID: 472535166499079546}
   costPrefab: {fileID: 1855942285235774875, guid: 31072495de1b4120986d0cbf41a79b67, type: 3}
@@ -4059,7 +4057,6 @@ GameObject:
   - component: {fileID: 2272638523429417651}
   - component: {fileID: 6339541453172161922}
   - component: {fileID: 6148281544832220765}
-  - component: {fileID: 3118955280563905502}
   m_Layer: 5
   m_Name: PayButton
   m_TagString: Untagged
@@ -4171,18 +4168,6 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!225 &3118955280563905502
-CanvasGroup:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5174860942630577440}
-  m_Enabled: 1
-  m_Alpha: 1
-  m_Interactable: 1
-  m_BlocksRaycasts: 1
-  m_IgnoreParentGroups: 0
 --- !u!1 &5206625815180813567
 GameObject:
   m_ObjectHideFlags: 0

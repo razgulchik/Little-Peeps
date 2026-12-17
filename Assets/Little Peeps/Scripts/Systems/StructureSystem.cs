@@ -187,7 +187,7 @@ namespace LittlePeeps
             }
             foreach (var animalSpawner in go.GetComponentsInChildren<AnimalSpawner>(true)) animalSpawner.Initialize(spawnSystem, resourceSystem, grid, instance);
             foreach (var coop in go.GetComponentsInChildren<GooseCoop>(true)) coop.Initialize(spawnSystem, resourceSystem, grid, instance);
-            foreach (var tavern in go.GetComponentsInChildren<Tavern>(true)) tavern.Initialize(resourceSystem, grid, instance);
+            foreach (var holding in go.GetComponentsInChildren<HoldingBuilding>(true)) holding.Initialize(resourceSystem, grid, instance);
             foreach (var bloomery in go.GetComponentsInChildren<Bloomery>(true)) bloomery.Initialize(grid, instance);
 
             // Water gets its cells too: who is on them decides when it is a wall again after a bridge.
@@ -367,7 +367,7 @@ namespace LittlePeeps
         // A structure leaving a LIVE run — the units and animals around it keep going, so nothing it held
         // may be left pointing at a building that is gone. (A run teardown is the other way out, see
         // ClearAll: everything goes at once there, so none of this applies.)
-        //   - a tavern lets its guests out where it stood (Tavern.EvictAll);
+        //   - a tavern lets its guests out where it stood, a mine its miners by the door (HoldingBuilding.EvictAll);
         //   - a den's animals go in a puff — they belong to the den, and only it lets them out — and so do
         //     a coop's birds;
         //   - a house's residents go in a puff, wherever they are, and whoever else was resting in it is
@@ -379,8 +379,8 @@ namespace LittlePeeps
         {
             if (structure == null) return;
 
-            foreach (var tavern in structure.GetComponentsInChildren<Tavern>(true))
-                tavern.EvictAll();
+            foreach (var holding in structure.GetComponentsInChildren<HoldingBuilding>(true))
+                holding.EvictAll();
 
             if (spawnSystem != null)
             {
@@ -516,6 +516,106 @@ namespace LittlePeeps
             return true;
         }
 
+        // --- Structures in the side of a mountain (mines) --------------------------------------------
+        // A third path beside the cells and the edges, addressed by MineSpot. The same validation + cost + event
+        // flow and the same site stage; the mountain itself is never touched.
+
+        // Player-driven. Validates the spot, the build limit and affordability, charges the price, then puts up a
+        // construction site: a strip along the stretch, as a fence's, that the units standing on the line walk out
+        // of first. Returns false (no-op) if the spot is refused, the limit is reached or the price can't be paid.
+        public bool PlaceMine(StructureDef def, MineSpot spot)
+        {
+            if (!islandSystem.Grid.CanPlaceMine(spot, def)) return false;
+            if (AtLimit(def) || !CanAfford(def)) return false;
+            resourceSystem.Spend(def, run.CountOf(def));
+            RaiseMine(def, spot, site: true);
+            return true;
+        }
+
+        // A mine of a saved run, put back where it stood — the twin of RestoreStructure — its door built up since
+        // or not. Null = the mountain no longer takes it there.
+        public StructureInstance RestoreMine(StructureDef def, MineSpot spot, bool site)
+            => def != null && def.placement == PlacementKind.MountainSide && islandSystem.Grid.FitsMine(spot, def)
+                ? RaiseMine(def, spot, site)
+                : null;
+
+        private StructureInstance RaiseMine(StructureDef def, MineSpot spot, bool site)
+        {
+            var grid = islandSystem.Grid;
+            var instance = new StructureInstance { Def = def, Cell = spot.Cell, Side = spot.Side, UnderConstruction = site };
+            if (site)
+            {
+                siteArea.Clear();
+                for (int i = 0; i < MineSpot.Length; i++)
+                    siteArea.Add(ConstructionArea.EdgeRect(grid, spot.EdgeAt(i), siteLook.fenceThickness * grid.CellSize));
+                instance.RuntimeObject = ConstructionSite.Create(
+                    def, spot.Threshold(grid), siteArea, copy => PoseMine(copy, grid, spot), siteLook, spawnSystem,
+                    clearOfAnimals: false,   // half of the strip is rock, and animals walk past the other half
+                    () => CompleteMineSite(instance));
+            }
+            else
+            {
+                instance.RuntimeObject = CreateMine(instance);
+            }
+
+            grid.PlaceMine(instance);
+            run.mines[spot] = instance;
+            Recount(def, +1);
+            return instance;
+        }
+
+        // Mirror of CompleteSite.
+        private void CompleteMineSite(StructureInstance instance)
+        {
+            var site = instance.RuntimeObject;
+            instance.RuntimeObject = CreateMine(instance);
+            instance.UnderConstruction = false;
+            if (site != null) Destroy(site.gameObject);
+        }
+
+        // The object half; mirror of CreateStructure.
+        private Structure CreateMine(StructureInstance instance)
+        {
+            var grid = islandSystem.Grid;
+            var go = Instantiate(instance.Def.prefab, instance.Spot.Threshold(grid), Quaternion.identity);
+            var structure = go.GetComponent<Structure>();
+            structure.def = instance.Def;
+            structure.Initialize(resourceSystem);
+
+            foreach (var holding in go.GetComponentsInChildren<HoldingBuilding>(true)) holding.Initialize(resourceSystem, grid, instance);
+            PoseMine(go, grid, instance.Spot);
+            return structure;
+        }
+
+        // Where a mine stands and which of its doors shows — the building, the site's blueprint and the placement
+        // ghost (PlacementVisuals) alike, so the preview is exactly what lands.
+        public static void PoseMine(GameObject go, IslandGrid grid, MineSpot spot)
+        {
+            go.transform.position = spot.Threshold(grid);
+            if (go.TryGetComponent<MineView>(out var view)) view.Show(spot.Side);
+        }
+
+        // Sell the mine: refund a fraction of its cost, then remove it.
+        public bool SellMine(StructureInstance mine)
+        {
+            if (mine == null || !mine.IsMine) return false;
+            RefundCost(mine.Def);
+            return RemoveMine(mine);
+        }
+
+        // Free its side of the mountain, drop it from the run, let its miners out, destroy the object. False if it
+        // does not stand any more.
+        public bool RemoveMine(StructureInstance mine)
+        {
+            if (!run.mines.Remove(mine.Spot)) return false;
+
+            islandSystem.Grid.RemoveMine(mine);
+            Recount(mine.Def, -1);
+            ReleaseOccupants(mine.RuntimeObject);
+            Destroy(mine.RuntimeObject.gameObject);
+            return true;
+        }
+
         // --- Run teardown ---------------------------------------------------------------------------
 
         // Remove EVERYTHING this run built: free the grid, tear the spawners down synchronously, destroy
@@ -532,8 +632,8 @@ namespace LittlePeeps
         // Grid cells are freed even though IslandSystem is about to throw the whole grid away: EndRun has
         // to be correct on its own, not only when a StartNewRun happens to follow it.
         //
-        // run.structures + run.bridges + run.fences are the complete picture: every structure that exists is in
-        // one of them from the moment it is built until it is removed — nothing is ever held off the grid.
+        // run.structures + run.bridges + run.mines + run.fences are the complete picture: every structure that exists
+        // is in one of them from the moment it is built until it is removed — nothing is ever held off the grid.
         // Bridges go before what they cover.
         public void ClearAll()
         {
@@ -553,6 +653,13 @@ namespace LittlePeeps
                 DestroyWithTeardown(instance.RuntimeObject);
             }
             run.structures.Clear();
+
+            foreach (var instance in run.mines.Values)
+            {
+                if (grid != null) grid.RemoveMine(instance);
+                DestroyWithTeardown(instance.RuntimeObject);
+            }
+            run.mines.Clear();
 
             foreach (var instance in run.fences.Values)
             {

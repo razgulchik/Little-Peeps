@@ -134,7 +134,7 @@ namespace LittlePeeps
         {
             heldRun = run;
             if (run != null)
-                Debug.Log($"[Save] run snapshot taken in {captureMs:0.00} ms ({run.structures.Count + run.bridges.Count} " +
+                Debug.Log($"[Save] run snapshot taken in {captureMs:0.00} ms ({run.structures.Count + run.bridges.Count + run.mines.Count} " +
                           $"structures, {run.fences.Count} fences, {run.sections.Count} island sections).", this);
         }
 

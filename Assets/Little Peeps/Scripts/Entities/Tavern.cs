@@ -27,13 +27,9 @@ namespace LittlePeeps
     // for the exits); a guest leaves the game from inside only through SpawnSystem.Despawn (its house sold,
     // run teardown), which tells the tavern through the unit (Unit.LeaveBuilding → Forget). Selling happens in the
     // running game, guests and all: the sale lets them out first (EvictAll).
-    [RequireComponent(typeof(Structure))]
-    public class Tavern : MonoBehaviour, IEntrance
+    public class Tavern : HoldingBuilding
     {
         [Header("Service")]
-        [Tooltip("Workers inside at once. A full tavern is a plain wall.")]
-        [SerializeField, Min(1)] private int capacity = 2;
-
         [Tooltip("Seconds a worker stays inside before it is let out.")]
         [SerializeField, Min(0f)] private float stayDuration = 4f;
 
@@ -56,13 +52,6 @@ namespace LittlePeeps
                  "worker covers less than a cell per stuck window and is rescued home as stuck.")]
         [SerializeField, Range(0.1f, 1f)] private float drunkSpeedMultiplier = 0.6f;
 
-        [Header("Release")]
-        [Tooltip("Clearance between the building's edge and the worker's collider as it steps out.")]
-        [SerializeField, Min(0f)] private float releaseGap = 0.1f;
-
-        [Tooltip("Random spread on the chosen side's direction, so guests don't all leave on exact lines.")]
-        [SerializeField, Min(0f)] private float releaseJitterDegrees = 12f;
-
         [Header("Autopilot")]
         [Tooltip("Tired guests leave on autopilot: while drunk, at every bounce they turn toward a house in " +
                  "sight, if there is one. The unit's Autopilot settings say how far it looks and how sharply " +
@@ -76,35 +65,11 @@ namespace LittlePeeps
         [Tooltip("A worker leaves, drunk. Empty = silent.")]
         [SerializeField] private SoundDef exitSound;
 
-        // One seat taken: who, and how long until it is let out. A struct in a list — the list is the
-        // only state, its count is the occupancy.
-        private struct Guest
-        {
-            public Unit unit;
-            public float timeLeft;
-        }
-
-        private readonly List<Guest> guests = new();
         private readonly List<Vector2> exitDirs = new();   // reused per release
-
-        // Injected by StructureSystem on placement, before Start. The instance's Cell follows a move.
-        private ResourceSystem resourceSystem;
-        private IslandGrid grid;
-        private StructureInstance instance;
-
-        public int Capacity => capacity;
-        public int Occupied => guests.Count;
-
-        public void Initialize(ResourceSystem resources, IslandGrid grid, StructureInstance instance)
-        {
-            resourceSystem = resources;
-            this.grid = grid;
-            this.instance = instance;
-        }
 
         private void Start()
         {
-            if (grid == null || instance == null || instance.Def == null)
+            if (!OnGrid)
                 Debug.LogError($"Tavern on '{name}' has no grid context — it must be built through StructureSystem, " +
                                "and until then it lets nobody in.", this);
             if (coinSource == null)
@@ -116,20 +81,18 @@ namespace LittlePeeps
         // IEntrance — whom the tavern is for: every worker the coin source lists, drunk or sober, a seat free
         // or not (TryEnter adds those). So a drunk guest or a full tavern reads Blocked, an unlisted worker
         // Useless.
-        public bool Serves(Unit unit) => unit != null && coinSource != null && coinSource.TryGetYield(unit.Type, out _);
+        public override bool Serves(Unit unit) => unit != null && coinSource != null && coinSource.TryGetYield(unit.Type, out _);
 
         // IEntrance — asked for every unit that hits the tavern. The door rule: sober, served (listed in the
         // coin source) and a seat free. Anyone else is refused and simply bounces (the door animation hangs
         // here later). Without grid context there would be no way back out, so nobody comes in at all.
-        public bool TryEnter(Unit unit)
+        public override bool TryEnter(Unit unit)
         {
             if (unit == null || unit.IsDrunk) return false;
             if (coinSource == null || !coinSource.TryGetYield(unit.Type, out float price)) return false;
-            if (guests.Count >= capacity) return false;
-            if (grid == null || instance == null || instance.Def == null) return false;
+            if (!HasRoom || !OnGrid) return false;
 
-            guests.Add(new Guest { unit = unit, timeLeft = stayDuration });
-            unit.EnterHold(this);
+            TakeIn(unit, stayDuration);
             Pay(unit, price);
             unit.MakeSound(enterSound);
             return true;
@@ -188,9 +151,9 @@ namespace LittlePeeps
         // at once, the ordinary way — drunk, on autopilot if tired — but from where the tavern stood and
         // in any direction, since the building is about to go and none of its sides closes anything any
         // more. Without grid context nobody ever got in, so there is nobody to let out.
-        public void EvictAll()
+        public override void EvictAll()
         {
-            if (grid == null || instance == null || instance.Def == null) return;
+            if (!OnGrid) return;
 
             Vector2 center = grid.OriginToWorldCenter(instance.Cell, instance.Def.Footprint.Size);
             for (int i = 0; i < guests.Count; i++)
@@ -216,14 +179,6 @@ namespace LittlePeeps
                 unit.EnterAutopilot();              // after Resume, which clears it
                 AimProbe.Released(this, unit);
             }
-        }
-
-        // The unit left the game from inside (Unit.LeaveBuilding, from SpawnSystem.Despawn): free its seat
-        // without letting it out — it is on its way back to the pool.
-        public void Forget(Unit unit)
-        {
-            for (int i = guests.Count - 1; i >= 0; i--)
-                if (guests[i].unit == unit) guests.RemoveAt(i);
         }
     }
 }

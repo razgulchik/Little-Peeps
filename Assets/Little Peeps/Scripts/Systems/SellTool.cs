@@ -110,7 +110,8 @@ namespace LittlePeeps
                 return;
             }
 
-            if (ctx.Structures.SellStructure(target.Instance.Cell))
+            var pressed = target.Instance;
+            if (pressed.IsMine ? ctx.Structures.SellMine(pressed) : ctx.Structures.SellStructure(pressed.Cell))
             {
                 hover.Forget();   // the highlighted object has just been destroyed
                 Sold?.Invoke();

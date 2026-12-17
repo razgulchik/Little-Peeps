@@ -60,7 +60,7 @@ namespace LittlePeeps.Tests
                 {
                     new[] { "house", "wheat", "bamboo", "fence" },
                     new[] { "farmer_rack", "lumberjack_rack", "bridge", "quarry" },
-                    new[] { "miner_rack", "hunter_rack", "market", "goose_coop" },
+                    new[] { "miner_rack", "hunter_rack", "market", "goose_coop", "mine" },
                     new[] { "mill", "sawmill", "bloomery" },
                     new[] { "smithy", "stable", "sluice" },
                     new[] { "blacksmith_rack", "tavern" },

@@ -3,10 +3,10 @@ using UnityEngine;
 
 namespace LittlePeeps
 {
-    // What a building tool is pointing AT: the fence on a grid edge, the structure on a cell, or
-    // nothing. The Sell click and the hover highlight both ask exactly this question, and each used to
-    // answer it with its own copy of the same lines — including the fence-wins rule, which is a UX
-    // decision that MUST stay identical between them: if highlighting and clicking disagreed about what
+    // What a building tool is pointing AT: the fence on a grid edge, the mine in the side of a mountain, the
+    // structure on a cell, or nothing. The Sell click and the hover highlight both ask exactly this question,
+    // and each used to answer it with its own copy of the same lines — including the fence-wins rule, which is
+    // a UX decision that MUST stay identical between them: if highlighting and clicking disagreed about what
     // is under the cursor, the player would see one thing tinted and sell another.
     //
     // Pure C# over IslandGrid — no MonoBehaviour, no scene — so the precedence rule is directly testable.
@@ -20,7 +20,7 @@ namespace LittlePeeps
 
         public readonly EdgeInstance Fence;         // non-null → the cursor is on this fence
         public readonly Edge Edge;                  // the edge Fence sits on; meaningless when Fence is null
-        public readonly StructureInstance Instance; // non-null → the cursor is on this structure's territory
+        public readonly StructureInstance Instance; // non-null → the cursor is on this structure's territory, or on this mine
 
         // The scene object to tint, whichever kind this target is — the one standing there WHEN the target
         // was resolved. Held rather than read through the instance, because a construction site is swapped
@@ -56,14 +56,14 @@ namespace LittlePeeps
 
         // Resolve what the cursor is on. A fence within reach WINS over the cell beneath it — otherwise a
         // fence running along a structure's cell would be unreachable, because the cell underneath would
-        // always be hit first.
+        // always be hit first. A mine wins over the mountain it is dug into for the same reason.
         public static PlacementTarget Resolve(IslandGrid grid, Vector2 world)
         {
             var fence = NearestFence(grid, world, out Edge edge);
             if (fence != null) return new PlacementTarget(fence, edge);
 
-            var occupant = grid.GetCell(grid.WorldToGrid(world))?.occupant;
-            return occupant != null ? new PlacementTarget(occupant) : default;
+            var standing = grid.MineAt(world) ?? grid.GetCell(grid.WorldToGrid(world))?.occupant;
+            return standing != null ? new PlacementTarget(standing) : default;
         }
 
         // The nearest FENCE within FenceReachFraction of the cursor, or null. Fences are searched for

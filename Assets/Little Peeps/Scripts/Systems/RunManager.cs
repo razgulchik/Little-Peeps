@@ -226,6 +226,18 @@ namespace LittlePeeps
 
             AddStructures(run.structures.Values, save.structures);
             AddStructures(run.bridges.Values, save.bridges);
+            foreach (var mine in run.mines.Values)
+            {
+                if (mine?.Def == null || string.IsNullOrEmpty(mine.Def.id)) continue;
+                save.mines.Add(new MineSave
+                {
+                    id = mine.Def.id,
+                    x = mine.Cell.x,
+                    y = mine.Cell.y,
+                    side = mine.Side.ToString(),
+                    site = mine.UnderConstruction,
+                });
+            }
             foreach (var fence in run.fences.Values)
             {
                 if (fence?.Def == null || string.IsNullOrEmpty(fence.Def.id)) continue;
@@ -314,9 +326,18 @@ namespace LittlePeeps
                 return false;
             }
 
-            // Ground first, then what stands over water (it needs its river under it), then the fences.
+            // Ground first, then what stands over water (it needs its river under it), the mines (each needs its
+            // mountain), then the fences.
             foreach (var s in save.structures) RestoreStructure(s, missing);
             foreach (var s in save.bridges) RestoreStructure(s, missing);
+            foreach (var m in save.mines)
+            {
+                var def = FindStructure(m.id);
+                if (def == null) { missing.Add($"structure '{m.id}'"); continue; }
+                Enum.TryParse(m.side, out MineDoor side);   // unread = None, which no mountain takes
+                if (structureSystem.RestoreMine(def, new MineSpot(new Vector2Int(m.x, m.y), side), m.site) == null)
+                    missing.Add($"'{m.id}' in the {m.side} side of the mountain at ({m.x}, {m.y}) — it no longer fits there");
+            }
             foreach (var f in save.fences)
             {
                 var def = FindStructure(f.id);

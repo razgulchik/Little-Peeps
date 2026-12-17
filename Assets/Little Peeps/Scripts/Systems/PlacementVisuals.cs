@@ -172,6 +172,14 @@ namespace LittlePeeps
             TintGhost(valid);
         }
 
+        // Stand the mine ghost in the side of the mountain, as the builder stands the real one, and tint it.
+        public void PoseMineGhost(IslandGrid grid, MineSpot spot, bool valid)
+        {
+            if (ghost == null) return;
+            StructureSystem.PoseMine(ghost, grid, spot);
+            TintGhost(valid);
+        }
+
         // Stand the edge ghost on `edge`'s midpoint in the matching pose, and tint it by validity. Takes
         // over from a stroke's ghosts, if any were up. Called every frame: a new edge sends it travelling
         // there (Travel), the same edge leaves it be — mid-travel included. A ghost that was out of sight

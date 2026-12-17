@@ -226,15 +226,15 @@ namespace LittlePeeps
             carried.Clear();
         }
 
-        // The building the cursor is over — by the cell, as the Sell tool reads it. One that takes a unit in has
-        // it leave our list on the way (Unit.LeaveHand → Forget), so only a refused one is stepped over. A
-        // construction site has no doors yet.
+        // The building the cursor is over — by the cell, as the Sell tool reads it, and over a mountain by the mine
+        // in it. One that takes a unit in has it leave our list on the way (Unit.LeaveHand → Forget), so only a
+        // refused one is stepped over. A construction site has no doors yet.
         private void OfferAtDoor(IslandGrid grid)
         {
             Vector2Int cell = grid.WorldToGrid(trail.Head);
             if (CarryTrail.IsFree(grid, cell)) return;
 
-            var building = grid.GetCell(cell)?.occupant?.RuntimeObject;
+            var building = (grid.MineAt(trail.Head) ?? grid.GetCell(cell)?.occupant)?.RuntimeObject;
             if (building == null) return;
 
             for (int i = 0; i < carried.Count;)

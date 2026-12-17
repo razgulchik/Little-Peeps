@@ -8,8 +8,8 @@ namespace LittlePeeps
     // valid spot builds and stays in placement mode so the player can repeat.
     //
     // One tool instance per selected StructureDef — the def is what the tool IS, so switching cards makes
-    // a new one rather than mutating this. Handles both placement kinds: a cell footprint (with its
-    // territory halo) or a fence on a grid edge.
+    // a new one rather than mutating this. Handles every placement kind: a cell footprint (with its
+    // territory halo), a fence on a grid edge, or a mine in the side of a mountain (MineAim).
     //
     // A fence is also DRAWN: hold the button and lead the cursor along the grid lines (EdgeStroke). While
     // held, the whole stroke shows as ghosts — green what will go up, red what won't (refused edge, past
@@ -23,6 +23,7 @@ namespace LittlePeeps
         private readonly StructureDef def;
 
         private readonly EdgeAim aim = new();   // the cursor ghost's edge, held against jitter
+        private readonly MineAim mineAim = new();   // the mine ghost's mountain side, held the same way
         private readonly EdgeStroke stroke = new();
         private readonly List<StrokeSegment> plan = new();
         private bool strokeGrew;    // the stroke has had a segment since the press — release is no longer a click
@@ -46,7 +47,21 @@ namespace LittlePeeps
         {
             if (!ctx.Visuals.HasGhost) return;   // a def with no prefab has nothing to preview
             if (def.placement == PlacementKind.Edge) TickEdge(cursor);
+            else if (def.placement == PlacementKind.MountainSide) TickMine(cursor);
             else TickCell(cursor);
+        }
+
+        private void TickMine(Vector2 cursor)
+        {
+            bool onSide = mineAim.Update(ctx.Grid, cursor, out var spot);
+            bool ok = onSide && ctx.Grid.CanPlaceMine(spot, def)
+                      && !ctx.Structures.AtLimit(def) && ctx.Structures.CanAfford(def);
+
+            ctx.Visuals.PoseMineGhost(ctx.Grid, spot, ok);
+
+            // A mine takes no cell: the halo shows how wide the stretch is and which ground its miners need.
+            if (onSide) ctx.Visuals.ShowTerritory(ctx.Grid, spot.Front(0), spot.Footprint, 0, ok);
+            else ctx.Visuals.HideTerritory();
         }
 
         private void TickCell(Vector2 cursor)
@@ -120,6 +135,7 @@ namespace LittlePeeps
                 stroke.Begin(aim.Update(ctx.Grid, world));   // the ghost's edge, not a fresh nearest one
                 strokeGrew = false;
             }
+            else if (def.placement == PlacementKind.MountainSide) PressMine(world);
             else PressCell(world);
         }
 
@@ -147,6 +163,19 @@ namespace LittlePeeps
                 return;
             }
             ctx.Structures.PlaceStructure(def, origin);
+        }
+
+        private void PressMine(Vector2 world)
+        {
+            if (!mineAim.Update(ctx.Grid, world, out var spot)) return;   // no mountain side here — the ghost is already red
+            if (!ctx.Grid.CanPlaceMine(spot, def)) return;
+            if (ctx.Structures.AtLimit(def)) return;
+            if (!ctx.Structures.CanAfford(def))
+            {
+                EventBus<BuildDeniedEvent>.Publish(new BuildDeniedEvent { Def = def });
+                return;
+            }
+            ctx.Structures.PlaceMine(def, spot);
         }
 
         private void PlaceOneEdge(Edge edge)

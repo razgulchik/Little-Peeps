@@ -35,6 +35,7 @@ namespace LittlePeeps
 
         private readonly Dictionary<Vector2Int, Cell> cells;
         private readonly Dictionary<Edge, EdgeInstance> edges = new();   // fences on cell boundaries
+        private readonly Dictionary<Edge, StructureInstance> mines = new();   // each under both edges of its stretch
         private readonly float cellSize;
 
         // Read-only view for renderers / iteration (e.g. tilemap refresh).
@@ -117,6 +118,7 @@ namespace LittlePeeps
         // the ghost can never promise a spot the builder refuses.
         public bool CanPlace(Vector2Int origin, StructureDef def)
         {
+            if (def.placement != PlacementKind.Cell) return false;   // a fence or a mine has a rule of its own below
             var footprint = def.Footprint;
             if (!CanPlace(origin, footprint, def.allowedTerrain, def.border, def.onWater)) return false;
             if (def.needsWaterSide && WaterSides.Find(this, origin, footprint) == WaterSide.None) return false;
@@ -270,14 +272,14 @@ namespace LittlePeeps
                 : (new Vector2Int(edge.anchor.x, edge.anchor.y), new Vector2Int(edge.anchor.x - 1, edge.anchor.y));
         }
 
-        // A fence fits an edge if the edge is free AND at least one bordering cell is land — this lets
-        // the player fence along the shoreline, not just interior boundaries — AND the edge is not inside
+        // A fence fits an edge if the edge is free, of a mine too, AND at least one bordering cell is land — this
+        // lets the player fence along the shoreline, not just interior boundaries — AND the edge is not inside
         // a structure: both bordering cells held by the same one. A fence may run along a structure's
         // outline or between two different structures, never through one. CanPlace keeps the same rule
         // from the other side, so a structure never goes up over a fence either.
         public bool CanPlaceEdge(Edge edge)
         {
-            if (edges.ContainsKey(edge)) return false;
+            if (edges.ContainsKey(edge) || mines.ContainsKey(edge)) return false;
             var (a, b) = EdgeCells(edge);
             var cellA = GetCell(a);
             var cellB = GetCell(b);
@@ -357,6 +359,61 @@ namespace LittlePeeps
             if (min == dTop)    return new Edge(new Vector2Int(cx, cy + 1), true);
             if (min == dLeft)   return new Edge(new Vector2Int(cx, cy), false);
             return new Edge(new Vector2Int(cx + 1, cy), false);
+        }
+
+        // --- Mountain sides (mines) -----------------------------------------------------------------
+        // On the edges too, but a layer of their own beside the fences: what reads Edges — a wall's ends, a drawn
+        // stroke, the sell stroke — means fences alone. The two never share an edge (CanPlaceEdge, CanPlaceMine).
+
+        // The whole placement rule for a mine: it fits there (FitsMine) and its miners could step out right now —
+        // a mine put up behind a house would take them in by one half of its door and never let them out.
+        public bool CanPlaceMine(MineSpot spot, StructureDef def) => FitsMine(spot, def) && spot.IsClear(this);
+
+        // Whether the mountain itself takes a mine here: a side of it (MineSpot.IsSide), in rock of an allowed
+        // terrain, with neither of its edges taken by another mine or a fence. What stands before the door is not
+        // asked: a mine of a saved run goes back up whatever has been built there since.
+        public bool FitsMine(MineSpot spot, StructureDef def)
+        {
+            if (!spot.IsSide(this)) return false;
+            for (int i = 0; i < MineSpot.Length; i++)
+            {
+                if (!IsTerrainAllowed(GetCell(spot.Rock(i)).terrain, def.allowedTerrain)) return false;
+                if (edges.ContainsKey(spot.EdgeAt(i)) || mines.ContainsKey(spot.EdgeAt(i))) return false;
+            }
+            return true;
+        }
+
+        public void PlaceMine(StructureInstance mine)
+        {
+            for (int i = 0; i < MineSpot.Length; i++) mines[mine.Spot.EdgeAt(i)] = mine;
+        }
+
+        public void RemoveMine(StructureInstance mine)
+        {
+            for (int i = 0; i < MineSpot.Length; i++) mines.Remove(mine.Spot.EdgeAt(i));
+        }
+
+        // The mine the point is on: anywhere on the rock behind its door, not the ground before it — that cell may
+        // hold something of its own. On a corner with a mine on either side, the one whose door is nearer. Null on
+        // bare rock and everywhere else.
+        public StructureInstance MineAt(Vector2 worldPos)
+        {
+            if (mines.Count == 0) return null;
+
+            Vector2Int cell = WorldToGrid(worldPos);
+            StructureInstance best = null;
+            float nearest = float.MaxValue;
+            for (var side = MineDoor.South; side <= MineDoor.North; side++)
+            {
+                // The same edge seen from the ground is another side's, so the sides have to agree.
+                if (!mines.TryGetValue(new MineSpot(cell, side).EdgeAt(0), out var mine) || mine.Side != side) continue;
+
+                float distance = (mine.Spot.Threshold(this) - worldPos).magnitude;
+                if (distance >= nearest) continue;
+                best = mine;
+                nearest = distance;
+            }
+            return best;
         }
     }
 }

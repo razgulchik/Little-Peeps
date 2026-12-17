@@ -5,8 +5,11 @@ namespace LittlePeeps
 {
     // How a structure snaps to the grid:
     //  - Cell: occupies a footprint of cells (houses, trees, fields) — the default.
-    //  - Edge: sits on the boundary line between two cells (fences). size/border are unused for Edge.
-    public enum PlacementKind { Cell, Edge }
+    //  - Edge: sits on the boundary line between two cells (fences).
+    //  - MountainSide: dug into the side of a mountain, along two of its cells (mines — see MineSpot). Takes no
+    //    cell; allowedTerrain is the rock's.
+    // size/border are unused for Edge and MountainSide.
+    public enum PlacementKind { Cell, Edge, MountainSide }
 
     // Why the build palette refuses a structure right now — see StructureDef.LockState. The reason, not
     // just a bool, because the locked card says what would open it. Limit = as many stand as the run

@@ -26,10 +26,14 @@ namespace LittlePeeps
         // from `structures`, where the river it covers keeps its own entry at that same cell.
         public Dictionary<Vector2Int, StructureInstance> bridges = new();
 
-        // How many of each structure stand on the island: cells, bridges and fences, generated ones included.
+        // The mines, by the stretch of mountain side each is dug into. They take no cell: the mountain behind one
+        // is in `structures` like any other.
+        public Dictionary<MineSpot, StructureInstance> mines = new();
+
+        // How many of each structure stand on the island: cells, bridges, mines and fences, generated ones included.
         // Kept by StructureSystem where structures are built and removed; read through
         // CountOf, for the build limit and the growing price (StructureDef.AtLimit / CostAt). Derivable
-        // from structures + bridges + fences, so it needs no place in a save.
+        // from structures + bridges + mines + fences, so it needs no place in a save.
         public Dictionary<StructureDef, int> standing = new();
 
         // ReferenceEquals: the dictionary only needs a non-null key, not Unity's "destroyed equals null".
@@ -171,6 +175,12 @@ namespace LittlePeeps
         public StructureDef Def;
         public Structure RuntimeObject;
         public Vector2Int Cell;
+
+        // A mine only: the side of the mountain it is dug in from, with Cell the rock behind its door (MineSpot).
+        // None for everything that stands on cells.
+        public MineDoor Side;
+        public bool IsMine => Side != MineDoor.None;
+        public MineSpot Spot => new MineSpot(Cell, Side);
 
         // Still a construction site (StructureSystem.PlaceStructure until CompleteSite): RuntimeObject is
         // the site, not the building. Read where the difference matters — animals keep off a site

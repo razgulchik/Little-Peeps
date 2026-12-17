@@ -66,10 +66,10 @@ namespace LittlePeeps
         private ToolRack rack;
 
         // The building the unit is inside right now, so that leaving the game from there can give its place
-        // back (LeaveBuilding) — the same two-way link as the rack's: the tavern it sits in (EnterHold) or
-        // the house it rests in (EnterRest), never both. Null on the field: cleared when the building lets
-        // the unit out (Resume).
-        private Tavern holder;
+        // back (LeaveBuilding) — the same two-way link as the rack's: the tavern or the mine that holds it
+        // (EnterHold) or the house it rests in (EnterRest), never both. Null on the field: cleared when the
+        // building lets the unit out (Resume).
+        private HoldingBuilding holder;
         private Spawner shelter;
 
         // The cursor carrying the unit right now (PickUp), or flying it to where it comes down; null = nobody
@@ -171,9 +171,9 @@ namespace LittlePeeps
         public int BouncesSinceRelease => bouncesSinceRelease;
         public bool IsHeld => holder != null;
 
-        // Out on the island, physics running — not resting in a house, not sitting in a tavern, not carried by
-        // the cursor. The body is switched off exactly while one of them has the unit (LeaveField) and back on
-        // the way out.
+        // Out on the island, physics running — not resting in a house, not held in a tavern or a mine, not
+        // carried by the cursor. The body is switched off exactly while one of them has the unit (LeaveField)
+        // and back on the way out.
         public bool IsOnField => rb != null && rb.simulated;
 
         // The cursor has the unit: in sight, but off the field.
@@ -332,7 +332,7 @@ namespace LittlePeeps
         // (see FixedUpdate); 1 and 0 = it simply walks out. Direction is preserved through bounces.
         public void Resume(Vector2 direction, float speedMultiplier = 1f, float boostDuration = 0f)
         {
-            holder = null;                          // out of the tavern or the house, whichever it was in
+            holder = null;                          // out of the tavern, the mine or the house, whichever it was in
             shelter = null;
             LeaveHand();                            // or out of the cursor's hold
             autopilot = false;                      // a building putting it on autopilot says so after this
@@ -425,15 +425,25 @@ namespace LittlePeeps
             drunkSpeedMultiplier = speedMultiplier;
         }
 
-        // Take the unit inside a building that keeps it AS IT IS — the tavern: not the end of the outing,
-        // a stop in the middle of it. Stamina, profession and tool all stay; the stamina clock simply
+        // Take the unit inside a building that keeps it AS IT IS — the tavern, the mine: not the end of the
+        // outing, a stop in the middle of it. Stamina, profession and tool all stay; the stamina clock simply
         // stands still while the unit is off the field (FixedUpdate), and Resume brings it back out with
         // the same numbers. Whatever the building does to the unit is the building's own business; the
         // unit only remembers WHICH building, for LeaveBuilding.
-        public void EnterHold(Tavern tavern)
+        public void EnterHold(HoldingBuilding building)
         {
-            holder = tavern;
+            holder = building;
             GoInside();
+        }
+
+        // Stamina a building takes from the unit it holds — the mine, for the work done inside: up to `seconds`
+        // of it, never below zero. Returns what was really taken. Off the field, so running out changes nothing
+        // yet: the building tells the unit once it has let it out (OnBecameTired).
+        public float SpendStamina(float seconds)
+        {
+            float spent = Mathf.Min(Mathf.Max(0f, seconds), Mathf.Max(0f, stamina));
+            stamina -= spent;
+            return spent;
         }
 
         // The unit is leaving the game from inside a building (SpawnSystem.Despawn: its house sold, run
@@ -666,13 +676,14 @@ namespace LittlePeeps
             return new Vector2(v.x * cos - v.y * sin, v.x * sin + v.y * cos);
         }
 
-        // The one working → tired transition — from the clock today, and from any future stamina spend
-        // (a building charging per paying hit) tomorrow. Nothing to do with the velocity here: the next
-        // FixedUpdate reads the new TargetSpeed and eases or snaps to it. Direction is kept — the unit
-        // sags, it doesn't turn. The grumble is a sound of its own, not a hit's: it claims no bounce.
+        // The one working → tired transition — from the clock, and from a building that used the last of the
+        // stamina up while it held the unit and has just put it back on the field (Mine). Nothing to do with
+        // the velocity here: the next FixedUpdate reads the new TargetSpeed and eases or snaps to it. Direction
+        // is kept — the unit sags, it doesn't turn. The grumble is a sound of its own, not a hit's: it claims
+        // no bounce.
         // In a run whose tired go home (SpawnSystem.TiredGoHome) the unit vanishes to its house here instead, and
         // the puff and the house's door are its sounds: no grumble. Every slot taken: it is tired like any other.
-        private void OnBecameTired()
+        public void OnBecameTired()
         {
             stamina = 0f;
 

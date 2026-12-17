@@ -27,9 +27,11 @@ namespace LittlePeeps
         public int perkRolls;
 
         // Everything that stands, natural features included. Ground first, then what stands over water (a
-        // bridge needs its river under it), then the fences — the order they are put back in.
+        // bridge needs its river under it), the mines (each needs its mountain), then the fences — the order they
+        // are put back in. A file from before the mines reads as one without any.
         public List<StructureSave> structures = new();
         public List<StructureSave> bridges = new();
+        public List<MineSave> mines = new();
         public List<FenceSave> fences = new();
 
         public List<AmountSave> resources = new();
@@ -79,6 +81,18 @@ namespace LittlePeeps
         // What its parts were in the middle of (IRunState): a tree's regrow, the forge's heat, a den's
         // animals. Empty for a site.
         public List<StateSave> states = new();
+    }
+
+    // A mine in the side of a mountain: the rock behind its door and the side it is dug in from (MineSpot). Its
+    // miners are not saved, like every unit, so it has no state.
+    [Serializable]
+    public class MineSave
+    {
+        public string id;
+        public int x;
+        public int y;
+        public string side;   // MineDoor by NAME, so a reordered enum cannot shift what was stored
+        public bool site;
     }
 
     [Serializable]

@@ -180,10 +180,10 @@ MonoBehaviour:
   northEastCorner: {fileID: 6482528309950889129}
   southWestCorner: {fileID: 1480025615121113989}
   southEastCorner: {fileID: 1948645040811030129}
-  innerNorthWest: {fileID: 0}
-  innerNorthEast: {fileID: 0}
-  innerSouthWest: {fileID: 0}
-  innerSouthEast: {fileID: 0}
+  innerNorthWest: {fileID: 21300000, guid: 1c88a6ec5164473486eefe213c66fc93, type: 3}
+  innerNorthEast: {fileID: 21300000, guid: 610a9f0516a04bd1ad8a10d6b6b01842, type: 3}
+  innerSouthWest: {fileID: 21300000, guid: ce0c9506fdaa48059ab4c6ecf213478b, type: 3}
+  innerSouthEast: {fileID: 21300000, guid: 8a99d0ad131a43439f021cc215299d1f, type: 3}
 --- !u!1 &8785312853424561509
 GameObject:
   m_ObjectHideFlags: 0

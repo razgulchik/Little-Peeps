@@ -64,6 +64,7 @@ namespace LittlePeeps.Tests
                     new[] { "mill", "sawmill", "bloomery" },
                     new[] { "smithy", "stable", "sluice" },
                     new[] { "blacksmith_rack", "tavern" },
+                    new[] { "church" },
                 };
                 Assert.That(regularUnlocks.Count, Is.EqualTo(byAge.Length));
                 for (int i = 0; i < byAge.Length; i++)

@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c3a4a91d14169846ab526ecdb5af30a, type: 3}
+  m_Name: Church
+  m_EditorClassIdentifier: 
+  id: church
+  resource: 4
+  workerYields:
+  - worker: 0
+    amount: 2
+  - worker: 1
+    amount: 2
+  - worker: 2
+    amount: 2
+  - worker: 3
+    amount: 2
+  - worker: 4
+    amount: 2
+  - worker: 5
+    amount: 2
+  - worker: 6
+    amount: 2
+  pickupFx: {fileID: 3382125143248171934, guid: e895b80a6ceda93419f8ff05bb7929cb, type: 3}
+  pickupFxCount: 1
+  hitSound: {fileID: 11400000, guid: e8fa4d888d0c4f67914adf600caf337a, type: 2}
+  depleteSound: {fileID: 0}
+  depletion: 2
+  hitsToDeplete: 0
+  regrowTime: 0
+  keepBodyWhileDepleted: 0

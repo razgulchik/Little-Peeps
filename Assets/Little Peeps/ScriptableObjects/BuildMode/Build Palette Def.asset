@@ -45,6 +45,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: b03d103d4d715d946825f9ef26d04740, type: 2}
     - {fileID: 11400000, guid: 0068dd0f5d00aa54ea50ad9a00216019, type: 2}
   - name: Tier IV
-    icon: {fileID: 0}
-    structures: []
+    icon: {fileID: 21300000, guid: 2fc7b46a880a4a0b80af1dd67433d89e, type: 3}
+    structures:
+    - {fileID: 11400000, guid: 8d7845de5fb14b9eb07c407a6ba19b4e, type: 2}
   showEmptyTabs: 1

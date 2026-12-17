@@ -1,9 +1,9 @@
 namespace LittlePeeps
 {
     // Pay for the age and apply its permanent effects: bump the age counter and push the age's stat
-    // modifiers into the run. Paying means spending the cost, or using up a free age a meta perk gave the
-    // run (FreeAgeUpgradeDef) — the only difference: a free age grants everything a bought one does, the
-    // expansion deliveries included.
+    // modifiers into the run. Paying means spending the cost, or using up a free age a meta perk
+    // (FreeAgeUpgradeDef) or a perk (FreeAgePerkDef) gave the run — the only difference: a free age grants
+    // everything a bought one does, the expansion deliveries included.
     // Pure state mutation — the transition animation is driven by AgeTransitionState, not here, so the
     // command stays free of any FSM / sequencer knowledge.
     public class TriggerAgeCmd

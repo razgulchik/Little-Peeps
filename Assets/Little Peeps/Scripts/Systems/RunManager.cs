@@ -286,7 +286,6 @@ namespace LittlePeeps
             run.playSeconds = Math.Max(0.0, save.playSeconds);
             run.runSeconds = Math.Max(0.0, save.runSeconds);
             run.perkPicksOwed = Mathf.Max(0, save.perkPicksOwed);
-            run.freeAgesLeft = Mathf.Max(0, save.freeAgesLeft);
             run.tiredGoHome = save.tiredGoHome;
             run.chosenZoom = Mathf.Max(RunContext.NotChosen, save.chosenZoom);
             run.tutorialStep = Mathf.Max(RunContext.NoTutorial, save.tutorialStep);
@@ -297,6 +296,10 @@ namespace LittlePeeps
             ReadAmounts(save.resources, run.resources, missing);
             ReadAmounts(save.harvested, run.harvested, missing);
             RebuildStats(run, save, config, missing);
+
+            // After the perks are replayed: one of them adds to this count (FreeAgePerkDef), and the saved number
+            // already has it, less the free ages used since.
+            run.freeAgesLeft = Mathf.Max(0, save.freeAgesLeft);
 
             resourceSystem.Initialize(run);
             structureSystem.Initialize(run);

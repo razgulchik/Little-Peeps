@@ -2,7 +2,7 @@
 
 | System | Total |
 |---|---:|
-| Run perks | [47](#run-perks) |
+| Run perks | [48](#run-perks) |
 | Ancestral Wisdom | [31](#ancestral-wisdom) |
 
 All entries come from the synced game catalogs. The 28 perks and 22 Wisdom upgrades added from `Little-Peeps-Perk-Ideas.md` still carry its draft tuning.
@@ -11,7 +11,7 @@ All entries come from the synced game catalogs. The 28 perks and 22 Wisdom upgra
 
 A picked perk lasts for the rest of the island. The age column shows when it can appear in an offering. **I+** means Age I onward, and **I–IV** includes both endpoints. A perk prerequisite requires one rank. A Wisdom prerequisite must be active on that island.
 
-All 47 perks use the Common offering pool with a roll weight of 1. Rarity sets the card frame. Each rank adds its listed bonus to the previous ranks. For perks that refund part of an offering, the village must have the full quota in stock before it can pay. Expansion deliveries also apply to free expansions. [Perk Catalogue](<Assets/Little Peeps/ScriptableObjects/Perks/Perk Catalogue Def.asset>)
+All 48 perks use the Common offering pool with a roll weight of 1. Rarity sets the card frame. Each rank adds its listed bonus to the previous ranks. For perks that refund part of an offering, the village must have the full quota in stock before it can pay. Expansion deliveries also apply to free expansions. [Perk Catalogue](<Assets/Little Peeps/ScriptableObjects/Perks/Perk Catalogue Def.asset>)
 
 | Perk | Age offered | Prerequisite | Ranks | Rarity | Effect |
 |---|---|---|---:|---|---|
@@ -46,6 +46,7 @@ All 47 perks use the Common offering pool with a roll weight of 1. Rarity sets t
 | Free Samples | III+ | Shopping spree | 1 | Common | Each paying Market hit also gives 1 Food. |
 | Fur Trade | III+ | — | 1 | Common | Hunters earn twice the base Coins from foxes and 20% less Food from boars. |
 | Geese x3 | III+ | — | 1 | Pure | Each Goose Coop can support three times its usual number of geese. |
+| Land Grant | III–XIX | — | 1 | Pure | The next island expansion is free. |
 | Nest Eggs | III+ | — | 1 | Common | Every Goose Coop gives the whole island +8% Coin yield. |
 | Shopping spree | III+ | — | 1 | Uncommon | Each Peep gets two extra paying hits per Market visit. |
 | Charcoal Burners | IV+ | — | 1 | Common | Every Sawmill gives the whole island +15% Metal yield. |

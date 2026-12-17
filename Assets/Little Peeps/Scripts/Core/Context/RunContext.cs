@@ -116,9 +116,9 @@ namespace LittlePeeps
         // roll would only come up empty again.
         public int perkPicksOwed;
 
-        // How many ages the run can still enter without paying, from FreeAgeUpgradeDef. While this is above
-        // zero the next age is a free one, so these are always the first ages the run buys. TriggerAgeCmd
-        // uses them up.
+        // How many ages the run can still enter without paying: from the start by a meta perk (FreeAgeUpgradeDef),
+        // or added mid-run by a perk (FreeAgePerkDef). While this is above zero the next age is a free one.
+        // TriggerAgeCmd uses them up.
         public int freeAgesLeft;
 
         // Whether a unit goes home by itself the moment it runs out of stamina, from TiredGoHomeUpgradeDef. Read

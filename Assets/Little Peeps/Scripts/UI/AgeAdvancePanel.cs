@@ -10,7 +10,7 @@ namespace LittlePeeps
     //
     // The button just publishes an intent (AgeAdvanceRequestedEvent) — GameplayContainerState decides
     // whether the transition may start. The button's interactable state tracks whether the next age can
-    // be entered, free or affordable (recomputed on every resource change / age start).
+    // be entered, free or affordable (recomputed on every resource change / age start / perk taken).
     public class AgeAdvancePanel : MonoBehaviour, IUIElement
     {
         [Header("The age we are in")]
@@ -73,6 +73,7 @@ namespace LittlePeeps
             if (nextAgeButton != null) nextAgeButton.onClick.AddListener(OnNextAgeClicked);
             EventBus<AgeStartedEvent>.Subscribe(OnAgeStarted);
             EventBus<ResourceChangedEvent>.Subscribe(OnResourceChanged);
+            EventBus<PerkAppliedEvent>.Subscribe(OnPerkApplied);
             EventBus<RunStartedEvent>.Subscribe(OnRunStarted);
             EventBus<PlayRulesChangedEvent>.Subscribe(OnRulesChanged);
         }
@@ -82,6 +83,7 @@ namespace LittlePeeps
             if (nextAgeButton != null) nextAgeButton.onClick.RemoveListener(OnNextAgeClicked);
             EventBus<AgeStartedEvent>.Unsubscribe(OnAgeStarted);
             EventBus<ResourceChangedEvent>.Unsubscribe(OnResourceChanged);
+            EventBus<PerkAppliedEvent>.Unsubscribe(OnPerkApplied);
             EventBus<RunStartedEvent>.Unsubscribe(OnRunStarted);
             EventBus<PlayRulesChangedEvent>.Unsubscribe(OnRulesChanged);
         }
@@ -99,6 +101,9 @@ namespace LittlePeeps
         }
 
         private void OnResourceChanged(ResourceChangedEvent e) => RefreshButton();
+
+        // A perk may have made the next age free (FreeAgePerkDef), with no resource moving.
+        private void OnPerkApplied(PerkAppliedEvent _) => RefreshButton();
 
         // A prestige starts the ages over — show the new run's age, not the finished one's.
         private void OnRunStarted(RunStartedEvent e)

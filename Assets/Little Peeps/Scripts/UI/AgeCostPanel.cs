@@ -62,6 +62,7 @@ namespace LittlePeeps
             EventBus<AgeStartedEvent>.Subscribe(OnAgeStarted);
             EventBus<RunStartedEvent>.Subscribe(OnRunStarted);
             EventBus<ResourceChangedEvent>.Subscribe(OnResourceChanged);
+            EventBus<PerkAppliedEvent>.Subscribe(OnPerkApplied);
         }
 
         private void OnDestroy()
@@ -69,6 +70,7 @@ namespace LittlePeeps
             EventBus<AgeStartedEvent>.Unsubscribe(OnAgeStarted);
             EventBus<RunStartedEvent>.Unsubscribe(OnRunStarted);
             EventBus<ResourceChangedEvent>.Unsubscribe(OnResourceChanged);
+            EventBus<PerkAppliedEvent>.Unsubscribe(OnPerkApplied);
         }
 
         // Build in Start (not Awake): by now GameBootstrap.Awake has injected the systems and the run
@@ -108,6 +110,9 @@ namespace LittlePeeps
         // Prices never change with the wallet, only their reachability does — so a resource tick
         // re-tints the existing units instead of rebuilding them.
         private void OnResourceChanged(ResourceChangedEvent e) => RefreshAffordability();
+
+        // A perk may have made the next age free (FreeAgePerkDef) — the price gives way to the label at once.
+        private void OnPerkApplied(PerkAppliedEvent _) => Rebuild();
 
         private void Rebuild()
         {

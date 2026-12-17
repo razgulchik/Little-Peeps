@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: miner_boost
   title: Bedrock Memory
-  icon: {fileID: 21300000, guid: 469c6ab6a83d41cca8874fa5e5114159, type: 3}
+  icon: {fileID: 21300000, guid: 25d0b7bda31836a4885da3e638b32d1a, type: 3}
   description: Rocks take 25% less time to regrow. Miners move 20% faster.
   cost: 1
   modifiers:

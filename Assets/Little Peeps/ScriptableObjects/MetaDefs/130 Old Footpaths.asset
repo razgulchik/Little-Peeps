@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: faster_walk
   title: Old Footpaths
-  icon: {fileID: 21300000, guid: 19be763b0f9d4882be496afbc59cef3f, type: 3}
+  icon: {fileID: 21300000, guid: 90a92b3ee469c93469c52f9b6d8b88a6, type: 3}
   description: All Peeps move 15% faster.
   cost: 1
   modifiers:

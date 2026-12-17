@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: food_per_wheat
   title: Gleaners' Rights
-  icon: {fileID: 21300000, guid: 469c6ab6a83d41cca8874fa5e5114159, type: 3}
+  icon: {fileID: 21300000, guid: 577eccfe46cdd5e4fb39911dfa360cf8, type: 3}
   description: Every Wheat field gives the whole island +5% Food yield.
   cost: 1
   modifiers:

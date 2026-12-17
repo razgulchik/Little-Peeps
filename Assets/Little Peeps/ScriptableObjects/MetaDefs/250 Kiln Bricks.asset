@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: forge_boost
   title: Kiln Bricks
-  icon: {fileID: 21300000, guid: 469c6ab6a83d41cca8874fa5e5114159, type: 3}
+  icon: {fileID: 21300000, guid: b95f0208ce813b04996a984cfb1af67f, type: 3}
   description: The forge holds 25% more heat and takes 15% less time to cool from full.
   cost: 2
   modifiers:

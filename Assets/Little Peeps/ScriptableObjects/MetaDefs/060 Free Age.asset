@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: free_age
   title: Fast Forward
-  icon: {fileID: 21300000, guid: d8c3f53c537946c09699b40a9c5653a1, type: 3}
+  icon: {fileID: 21300000, guid: 89af1e0524e586c4ea1105d536102d55, type: 3}
   description: The first expansion of each island is free. You still choose when and where to expand.
   cost: 1
   freeAges: 1

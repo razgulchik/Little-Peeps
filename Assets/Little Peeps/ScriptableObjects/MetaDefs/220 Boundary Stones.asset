@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: expansion_stone
   title: Boundary Stones
-  icon: {fileID: 21300000, guid: 469c6ab6a83d41cca8874fa5e5114159, type: 3}
+  icon: {fileID: 21300000, guid: c78c1927cd81f5d468e805b3ebaadd87, type: 3}
   description: Each island expansion delivers 6 Stone, free ones included.
   cost: 2
   modifiers:

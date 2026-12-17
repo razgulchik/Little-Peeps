@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: lumberjack_boost
   title: Axe Songs
-  icon: {fileID: 21300000, guid: 40f0252f0a584669839a95995ca7a62e, type: 3}
+  icon: {fileID: 21300000, guid: f50ab6701acd1b545aa87f8c4ff2aad3, type: 3}
   description: Lumberjacks produce 30% more Wood and move 15% faster.
   cost: 1
   modifiers:

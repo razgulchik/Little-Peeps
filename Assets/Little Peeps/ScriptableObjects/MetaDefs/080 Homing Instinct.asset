@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: tired_go_home
   title: Homing Instinct
-  icon: {fileID: 21300000, guid: 4030aef15f554265a68f0439f5e9e359, type: 3}
+  icon: {fileID: 21300000, guid: 02abcdb0dfaaf8943b0df1498b9da926, type: 3}
   description: Peeps return home instantly when their stamina runs out.
   cost: 2

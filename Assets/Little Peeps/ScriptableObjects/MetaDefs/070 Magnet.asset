@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: magnet
   title: Peep Magnetism
-  icon: {fileID: 21300000, guid: 3681d0708b254a93b65b4dfe0c79a0d2, type: 3}
+  icon: {fileID: 21300000, guid: 4c92ebab96586eb4aa6d56ddadeb7a66, type: 3}
   description: Hold the left mouse button to pick up and carry up to three Peeps at once. The Handful perk can now appear.
   cost: 1
   modifiers:

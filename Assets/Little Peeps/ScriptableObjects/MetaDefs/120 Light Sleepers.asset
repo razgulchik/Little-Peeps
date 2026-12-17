@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: shorter_rest
   title: Light Sleepers
-  icon: {fileID: 21300000, guid: 02d718a4bff342288666c05b5fd515cd, type: 3}
+  icon: {fileID: 21300000, guid: 814b21142ef26c44696ff4b1cb38dabe, type: 3}
   description: Peeps spend 20% less time resting at home.
   cost: 1
   modifiers:

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: market_boost
   title: Market Charter
-  icon: {fileID: 21300000, guid: 469c6ab6a83d41cca8874fa5e5114159, type: 3}
+  icon: {fileID: 21300000, guid: 662e8af142c10394ea3df9fe205afc37, type: 3}
   description: Each Market visit allows one more paying hit. Market hits yield 15% more Coins.
   cost: 2
   modifiers:

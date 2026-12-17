@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: start_food_stone
   title: Stone Soup
-  icon: {fileID: 21300000, guid: b3628bbc8271410595b5b40c6384c922, type: 3}
+  icon: {fileID: 21300000, guid: 5a3a1060945baeb43951286f41eba5cf, type: 3}
   description: Start each island with 12 extra Food and 8 extra Stone.
   cost: 1
   resources:

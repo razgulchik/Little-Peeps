@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: refund_wood
   title: Shipwright's Due
-  icon: {fileID: 21300000, guid: 469c6ab6a83d41cca8874fa5e5114159, type: 3}
+  icon: {fileID: 21300000, guid: 050b75fd17ed9e6429cb92d4e737f773, type: 3}
   description: Each offering returns 15% of the Wood offered.
   cost: 1
   modifiers:

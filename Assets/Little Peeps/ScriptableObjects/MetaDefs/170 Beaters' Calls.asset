@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: hunter_boost
   title: Beaters' Calls
-  icon: {fileID: 21300000, guid: 469c6ab6a83d41cca8874fa5e5114159, type: 3}
+  icon: {fileID: 21300000, guid: 8c388b7ff274a77429507f73aa4ee442, type: 3}
   description: Hunters spot targets 20% farther away and get 25% more Food from boars.
   cost: 1
   modifiers:

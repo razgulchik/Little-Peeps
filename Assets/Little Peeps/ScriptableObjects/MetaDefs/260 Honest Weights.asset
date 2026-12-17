@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: refund_coins
   title: Honest Weights
-  icon: {fileID: 21300000, guid: 469c6ab6a83d41cca8874fa5e5114159, type: 3}
+  icon: {fileID: 21300000, guid: fd6f97b1b516a8e42b2f3fc1a919a423, type: 3}
   description: Each offering returns 20% of the Coins offered.
   cost: 2
   modifiers:

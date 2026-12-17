@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: house_slot
   title: Bunk Beds
-  icon: {fileID: 21300000, guid: 469c6ab6a83d41cca8874fa5e5114159, type: 3}
+  icon: {fileID: 21300000, guid: a69360c6c199f29438ea1510976c8e70, type: 3}
   description: Each House and Tent gains one worker slot. Resting at home takes 15% longer.
   cost: 3
   modifiers:

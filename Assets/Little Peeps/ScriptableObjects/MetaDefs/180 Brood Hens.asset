@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: goose_boost
   title: Brood Hens
-  icon: {fileID: 21300000, guid: 469c6ab6a83d41cca8874fa5e5114159, type: 3}
+  icon: {fileID: 21300000, guid: 640bc3b6b3f8c1644841e361962c71f6, type: 3}
   description: Each Goose Coop supports one more goose, and each goose yields 1 extra Food.
   cost: 2
   modifiers:

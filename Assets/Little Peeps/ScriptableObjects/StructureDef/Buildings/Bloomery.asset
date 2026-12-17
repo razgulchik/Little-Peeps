@@ -38,6 +38,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 952849a7c1966d149900dc7343cee664, type: 2}
   - {fileID: 11400000, guid: f05811ed46b78cf44b71568a3f231b29, type: 2}
   - {fileID: 11400000, guid: 38dd3e8dcf19226de235374c68f5224c, type: 2}
+  - {fileID: 11400000, guid: e8800f7bf20c441a8c6d50679298d0aa, type: 2}
   border: 0
   maxCount: 0
   costStepFlat: 125

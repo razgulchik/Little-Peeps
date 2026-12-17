@@ -21,6 +21,7 @@ namespace LittlePeeps
         public AgeSystem AgeSystem;
         public OfferingSystem OfferingSystem;
         public RunManager RunManager;
+        public PrestigeSystem PrestigeSystem;
         public PlacementController PlacementController;
         public CameraController CameraController;
         public ZonePreviewOverlay ZonePreviewOverlay;
@@ -41,6 +42,7 @@ namespace LittlePeeps
             Warn(AgeSystem, nameof(AgeSystem), context);
             Warn(OfferingSystem, nameof(OfferingSystem), context);
             Warn(RunManager, nameof(RunManager), context);
+            Warn(PrestigeSystem, nameof(PrestigeSystem), context);
             Warn(PlacementController, nameof(PlacementController), context);
             Warn(CameraController, nameof(CameraController), context);
             Warn(ZonePreviewOverlay, nameof(ZonePreviewOverlay), context);

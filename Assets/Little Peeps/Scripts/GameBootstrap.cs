@@ -148,6 +148,7 @@ namespace LittlePeeps
                 AgeSystem = ageSystem,
                 OfferingSystem = offeringSystem,
                 RunManager = runManager,
+                PrestigeSystem = prestigeSystem,
                 PlacementController = placementController,
                 CameraController = cameraController,
                 ZonePreviewOverlay = zonePreview,

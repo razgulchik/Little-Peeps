@@ -22,6 +22,10 @@ namespace LittlePeeps
 
         private MetaContext metaContext;
 
+        // The run CashIn has banked, until the next one is: its worth is in the profile already, so it must not be
+        // counted on top of it again (PointsWith).
+        private RunContext bankedRun;
+
         public IReadOnlyList<GlobalUpgradeDef> Upgrades =>
             upgrades != null && upgrades.upgrades != null
                 ? upgrades.upgrades
@@ -104,6 +108,7 @@ namespace LittlePeeps
             int timePoints      = formula != null ? formula.TimePoints(context)    : 0;
 
             metaContext.BankPayout(payout, agePoints, harvestPoints);
+            bankedRun = context;
 
             Debug.Log($"[Prestige] +{payout} (ages {agePoints}, harvest {harvestPoints}, time {timePoints} " +
                       $"for {context.playSeconds / 60.0:0.0} min) → " +
@@ -161,6 +166,12 @@ namespace LittlePeeps
         // --- Spending. The rules live in MetaContext; these pass the def's id and price. ---
 
         public int FreePoints => metaContext != null ? metaContext.FreePoints : 0;
+
+        // The points the meta screen would offer if `run` ended now: the free ones and what the run has earned so
+        // far. Exactly what CashIn leaves free, so the HUD's counter (WisdomPointsUI) and the meta screen's never
+        // disagree.
+        public int PointsWith(RunContext run) =>
+            FreePoints + (run != bankedRun ? Calculate(run) : 0);
 
         public bool IsTaken(GlobalUpgradeDef def) =>
             def != null && metaContext != null && metaContext.IsTaken(def.id);

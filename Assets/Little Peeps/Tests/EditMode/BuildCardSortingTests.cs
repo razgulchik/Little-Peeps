@@ -174,7 +174,7 @@ namespace LittlePeeps.Tests
             rect.gameObject.AddComponent<Image>();
             BuildCardUI card = rect.gameObject.AddComponent<BuildCardUI>();
             // No motion profile: hover/selection snap, so these tests exercise draw order without time.
-            card.Init(definition, null, null);
+            card.Init(definition, null, null, null);
             return card;
         }
 

@@ -177,14 +177,14 @@ namespace LittlePeeps
 
             // Runs for the whole of normal play now, not just inside a build mode — so no pointer (none
             // attached) has to be a quiet frame, not an exception every frame.
-            if (!inputHandler.HasMouse)
+            if (!inputHandler.HasPointer)
             {
                 gridOverlay.Hide();
                 return;
             }
 
             // InputHandler's answer, not the mouse's: it holds still while a right press grabs the map.
-            Vector2 cursor = inputHandler.WorldMousePosition;
+            Vector2 cursor = inputHandler.WorldPointerPosition;
             tool.Tick(cursor);
 
             // The grid only while it means something: with a tool in hand, around where it would act.

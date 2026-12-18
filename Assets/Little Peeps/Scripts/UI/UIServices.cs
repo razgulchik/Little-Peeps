@@ -34,6 +34,11 @@ namespace LittlePeeps
         // a scene without one — the guide's widgets then stay hidden.
         public ITutorialGuide Tutorial;
 
+        // The game's actions (InputSystem_Actions) — the same set the EventSystem reads, so an element that
+        // follows the pointer itself (a build card's hover) sees what the buttons see: its UI map. A plain object,
+        // always made by GameBootstrap, so not in WarnMissing.
+        public InputSystem_Actions InputActions;
+
         // The UI's tripwire in one place: a service left empty on GameBootstrap is named once, at boot,
         // instead of each element that needs it doing without in its own quiet way.
         public void WarnMissing(Object context)

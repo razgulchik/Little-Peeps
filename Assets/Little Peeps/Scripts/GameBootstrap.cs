@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem.UI;
 
 namespace LittlePeeps
 {
@@ -18,6 +19,8 @@ namespace LittlePeeps
     // wrath does); its Pier marker component waits for whatever the pier becomes next.
     //
     // Initialization (all in Awake — order-independent, see note on Awake below):
+    //   0. Input: the game's one InputSystem_Actions, handed to the systems that read it and to the
+    //      EventSystem's UI module
     //   1. Application.runInBackground, the saved settings (volume), the statistics (Unity Services start in
     //      the background), test mode (presets + its own profile)
     //   2. Load MetaContext from disk (RunContext is owned by RunManager)
@@ -56,6 +59,14 @@ namespace LittlePeeps
         [Header("Building")]
         [SerializeField] private PlacementController placementController;
 
+        [Header("Input")]
+        [Tooltip("Turns the pointer into world clicks, releases and the right-button gesture.")]
+        [SerializeField] private InputHandler inputHandler;
+        [SerializeField] private GameHotkeys gameHotkeys;
+        [Tooltip("The EventSystem's UI module. Handed the game's own actions at boot, so the UI and the game " +
+                 "read one set (its UI map) — whatever asset its inspector shows.")]
+        [SerializeField] private InputSystemUIInputModule uiInputModule;
+
         [Header("First run")]
         [Tooltip("The first run's guide: its island, its steps' texts and numbers. The first fresh run of a profile " +
                  "that has not finished or skipped it is guided. Empty = no tutorial, every run is ordinary.")]
@@ -69,6 +80,10 @@ namespace LittlePeeps
         private MetaContext metaContext;
         private StateMachine appStateMachine;
 
+        // The game's actions — one set for the game and the UI alike, so a map turned off or a key rebound is
+        // so everywhere at once. Lives as long as this object (OnDestroy).
+        private InputSystem_Actions input;
+
         // Asked when the game is closed: whether the run is in normal play, where it can be snapshotted as it
         // stands (OnApplicationQuit).
         private GameplayContainerState gameplayState;
@@ -80,6 +95,10 @@ namespace LittlePeeps
         // systems) in your own Awake/OnEnable — only from Start onward. See SCENE_SETUP.md.
         private void Awake()
         {
+            // 0. Input, before anything that may read it. Nobody reads it inside Awake — the systems poll it from
+            //    Update — so handing it over here is order-free like the rest.
+            WireInput();
+
             Application.runInBackground = true;
             GameSettings.ApplySaved();
             Statistics.Initialize();
@@ -154,6 +173,7 @@ namespace LittlePeeps
                 ZonePreviewOverlay = zonePreview,
                 PlayRules = rules,
                 Tutorial = director,
+                InputActions = input,
             };
             ui.WarnMissing(this);
 
@@ -231,6 +251,45 @@ namespace LittlePeeps
         private void Update()
         {
             appStateMachine.Tick();
+        }
+
+        // The game's one set of actions. The Game map is on for the game's whole life: each system decides for
+        // itself when its part means nothing (a menu over the game, a frozen screen), as it did when it read the
+        // devices. The UI map is the UI module's: it is handed the set, finds its actions in it by name (UI/Point,
+        // UI/Click…) and turns on the ones it uses.
+        private void WireInput()
+        {
+            input = new InputSystem_Actions();
+            input.Game.Enable();
+
+            // Loud but not fatal: without it nothing in the world answers a click, and the keys and the UI still do.
+            if (inputHandler != null) inputHandler.UseInput(input);
+            else Debug.LogError("[GameBootstrap] no InputHandler assigned — clicks and taps on the world do " +
+                                "nothing.", this);
+
+            if (cameraController != null) cameraController.UseInput(input);
+
+            if (gameHotkeys != null) gameHotkeys.UseInput(input);
+            else Debug.LogWarning("[GameBootstrap] no GameHotkeys assigned — B, X, Esc and the tab digits do " +
+                                  "nothing.", this);
+
+            // Without it the UI keeps reading the asset its inspector names — a second set, apart from the game's.
+            if (uiInputModule != null) uiInputModule.actionsAsset = input.asset;
+            else Debug.LogWarning("[GameBootstrap] no InputSystemUIInputModule assigned — the UI reads its own " +
+                                  "copy of the actions, apart from the game's.", this);
+        }
+
+        // The actions go with the game. The UI module lets go of them first — it turns off what it turned on —
+        // and then nothing reads them. Either of the two may be destroyed first: a module already gone has
+        // turned its actions off itself.
+        private void OnDestroy()
+        {
+            if (input == null) return;
+
+            if (uiInputModule != null) uiInputModule.actionsAsset = null;
+            input.Disable();
+            input.Dispose();
+            input = null;
         }
 
         // The guide and the start it owes, or null without a TutorialDef. In test mode a test profile is guided

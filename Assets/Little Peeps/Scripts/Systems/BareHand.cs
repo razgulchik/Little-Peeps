@@ -69,7 +69,7 @@ namespace LittlePeeps
                 return;
             }
 
-            press.Begin(inputHandler.ScreenMousePosition);
+            press.Begin(inputHandler.ScreenPointerPosition);
             carrySystem.Begin(world, Reach);
         }
 
@@ -78,7 +78,7 @@ namespace LittlePeeps
             if (!press.IsDown) return;
 
             carrySystem.Follow(cursor, Reach);
-            if (press.Advance(timing, Time.unscaledDeltaTime, inputHandler.ScreenMousePosition)) carrySystem.PickUp();
+            if (press.Advance(timing, Time.unscaledDeltaTime, inputHandler.ScreenPointerPosition)) carrySystem.PickUp();
         }
 
         // Up to where the button came up, whichever ran first this frame.
@@ -117,12 +117,12 @@ namespace LittlePeeps
         {
             if (ring == null) return;
 
-            bool visible = inUse && inputHandler.HasMouse;
+            bool visible = inUse && inputHandler.HasPointer;
             ring.SetVisible(visible);
             if (!visible) return;
 
             ring.SetRadius(Reach);
-            ring.transform.position = inputHandler.WorldMousePosition;
+            ring.transform.position = inputHandler.WorldPointerPosition;
         }
     }
 }

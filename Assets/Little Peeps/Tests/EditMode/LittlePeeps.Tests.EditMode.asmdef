@@ -4,6 +4,7 @@
     "references": [
         "LittlePeeps.Runtime",
         "LittlePeeps.Editor",
+        "Unity.InputSystem",
         "UnityEngine.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

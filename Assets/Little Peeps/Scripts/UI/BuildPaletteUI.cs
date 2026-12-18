@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace LittlePeeps
 {
@@ -28,6 +29,7 @@ namespace LittlePeeps
         private PlacementController placement;   // from UIServices: the tool in hand
         private ResourceSystem wallet;           // from UIServices: the cards' wallet
         private IPlayRules rules = PlayRules.Normal;   // from UIServices: which cards are shown, and which of them open
+        private InputAction pointer;             // from UIServices: the UI map's Point, which the cards' hover follows
 
         private readonly Dictionary<BuildTab, List<BuildCardUI>> tabCards = new();
         private readonly List<BuildCardUI> cards = new();   // every card spawned so far, whatever its tab
@@ -54,6 +56,7 @@ namespace LittlePeeps
             placement = ui.PlacementController;
             wallet = ui.ResourceSystem;
             rules = ui.PlayRules ?? PlayRules.Normal;
+            pointer = ui.InputActions?.UI.Point;
             if (placement != null) placement.ToolChanged += OnToolChanged;
 
             run = ui.RunManager != null ? ui.RunManager.CurrentRun : null;
@@ -147,7 +150,7 @@ namespace LittlePeeps
                 if (def == null) continue;
 
                 var card = Instantiate(cardPrefab, cardContainer);
-                card.Init(def, OnCardClicked, wallet);
+                card.Init(def, OnCardClicked, wallet, pointer);
                 list.Add(card);
                 cards.Add(card);
 

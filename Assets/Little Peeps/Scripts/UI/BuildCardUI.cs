@@ -4,6 +4,7 @@ using LitMotion;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace LittlePeeps
@@ -116,6 +117,7 @@ namespace LittlePeeps
         private readonly List<ArtworkImage> artworkImages = new();
 
         private ResourceSystem wallet;   // the hint paints each price line red or not against it
+        private InputAction pointer;     // the UI map's Point: where the EventSystem sees the pointer too
         private readonly HintContent hint = new();
         private bool hintShown;
         private bool hintSuppressed;     // clicked: no hint until the pointer leaves the card
@@ -127,11 +129,13 @@ namespace LittlePeeps
             hitRect = transform as RectTransform;
         }
 
-        public void Init(StructureDef def, Action<BuildCardUI> onClick, ResourceSystem wallet)
+        // `pointer` is the UI map's Point (UIServices.InputActions); null = the card never counts as hovered.
+        public void Init(StructureDef def, Action<BuildCardUI> onClick, ResourceSystem wallet, InputAction pointer)
         {
             Def = def;
             this.onClick = onClick;
             this.wallet = wallet;
+            this.pointer = pointer;
             slot = transform as RectTransform;
             cardRow = slot != null && slot.parent != null ? slot.parent.GetComponent<BuildCardRow>() : null;
             scroller = GetComponentInParent<BuildPanelScroller>();
@@ -374,12 +378,11 @@ namespace LittlePeeps
                 : null;
 
             RectTransform rect = hitRect != null ? hitRect : transform as RectTransform;
-            if (!CanHover(rect)) return false;
+            if (pointer == null || !CanHover(rect)) return false;
 
-            // Legacy Input.mousePosition is intentionally used here. With both input backends
-            // enabled, Input System's Mouse.current can alternate device state between frames in
-            // the Editor Game view, making hover enter/exit flap every frame on part of the panel.
-            screenPosition = Input.mousePosition;
+            // The point the EventSystem hovers the buttons with, so a card and its button agree. A finger that
+            // has come up leaves it where it was: the card it last touched stays hovered until the next touch.
+            screenPosition = pointer.ReadValue<Vector2>();
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
                     rect, screenPosition, eventCamera, out Vector2 local))
                 return false;

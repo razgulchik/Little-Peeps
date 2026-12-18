@@ -10,21 +10,23 @@ namespace LittlePeeps
     // smooth motion lives in Cinemachine, not here). This controller lives on its OWN GameObject and reaches
     // into the rig through references, so each rig object keeps a single responsibility.
     //
-    // Polls the keyboard and the cursor position itself and runs on UNSCALED time, so panning still works
-    // while the game is frozen (Time.timeScale = 0). Movement sources:
-    //   - WASD / arrow keys       → velocity pan
-    //   - cursor at a screen edge  → pan toward that edge
+    // Polls its actions of the Game map itself (InputSystem_Actions, from GameBootstrap — UseInput) and runs on
+    // UNSCALED time, so panning still works while the game is frozen (Time.timeScale = 0). Movement sources:
+    //   - Pan: WASD / arrow keys   → velocity pan
+    //   - EdgePan: the cursor at a screen edge → pan toward that edge. The mouse's alone: a finger or a pen
+    //                                that has come up leaves its point where it was, and the view would
+    //                                drift on toward that edge with nobody there.
     //   - right-mouse drag         → grab-and-drag the world under the cursor. The gesture is
     //                                InputHandler's (OnPan): the right button is also cancel, and only one
     //                                place may decide which of the two a press is. A drag starts only on
     //                                the world; keys and edge-pan aim at nothing and stay as they are.
     //
-    // Zoom is a few fixed views, stepped with + and − (the main row and the numpad), toward the screen
-    // centre, as a cut. Each view is a vcam ortho size; the CinemachinePixelPerfect extension snaps it to
-    // the nearest size the Pixel Perfect Camera allows — a whole number of screen pixels per sprite pixel —
-    // so no view can break the pixels on any screen, and a gliding zoom could not exist anyway: every
-    // size in between is a broken one. The vcam's own Lens > Orthographic Size is overwritten by the
-    // start view; the views are here.
+    // Zoom is a few fixed views, stepped with ZoomIn / ZoomOut (+ and −, the main row and the numpad),
+    // toward the screen centre, as a cut. Each view is a vcam ortho size; the CinemachinePixelPerfect
+    // extension snaps it to the nearest size the Pixel Perfect Camera allows — a whole number of screen
+    // pixels per sprite pixel — so no view can break the pixels on any screen, and a gliding zoom could not
+    // exist anyway: every size in between is a broken one. The vcam's own Lens > Orthographic Size is
+    // overwritten by the start view; the views are here.
     //
     // Which view a run is in, until the player picks one: the close one while the island is small, and
     // the default one from the zone pick of zoomOutAge on — the moment the island is about to outgrow
@@ -52,7 +54,7 @@ namespace LittlePeeps
     //   - inputHandler  → the right-drag pan (OnPan / IsPanning)
     // Reads the grid in Start (not Awake), per the bootstrap rule: the run + island are built in
     // GameBootstrap.Awake. The run itself comes from there too (Initialize), and from every
-    // RunStartedEvent after.
+    // RunStartedEvent after; so do the actions (UseInput).
     public class CameraController : MonoBehaviour
     {
         [SerializeField] private Transform cameraTarget;      // the logical center the vcam follows; we pan it
@@ -91,6 +93,12 @@ namespace LittlePeeps
         private bool pointerActive;   // latched true on the first real mouse movement (see EdgeDir)
         private int zoomLevel;        // index into zoomLevels
 
+        // Game map; null until UseInput — then the keys, the zoom and the edge simply do nothing.
+        private InputAction panKeys;
+        private InputAction zoomIn;
+        private InputAction zoomOut;
+        private InputAction edgePan;
+
         // The run whose view this is (RunView); replaced on every RunStartedEvent, never kept across one.
         private RunContext run;
 
@@ -104,6 +112,16 @@ namespace LittlePeeps
 
         // The first run, from GameBootstrap.Awake: its RunStartedEvent may come before OnEnable has subscribed.
         public void Initialize(RunContext run) => this.run = run;
+
+        // The game's actions, from GameBootstrap.Awake — possibly before this object's own Awake, so it only takes
+        // what it reads.
+        public void UseInput(InputSystem_Actions input)
+        {
+            panKeys = input.Game.Pan;
+            zoomIn = input.Game.ZoomIn;
+            zoomOut = input.Game.ZoomOut;
+            edgePan = input.Game.EdgePan;
+        }
 
         // The camera the island is drawn with — for a UI that points at something on the island
         // (TutorialPointerUI).
@@ -247,17 +265,16 @@ namespace LittlePeeps
             ApplyPosition(pos);
         }
 
-        // + steps closer, − farther, stopping at the ends. Keys aim at nothing, so they work over UI and on
-        // the frozen screens like the pan keys. `equalsKey` is the + key of the main row (+ without Shift).
+        // ZoomIn steps closer, ZoomOut farther, stopping at the ends. Keys aim at nothing, so they work over UI
+        // and on the frozen screens like the pan keys. ZoomIn's key on the main row is `=` (+ without Shift).
         // Any press is the player's pick for the rest of the run, even one against an end (RunView).
         private void HandleZoomKeys()
         {
-            var k = Keyboard.current;
-            if (k == null) return;
+            if (zoomIn == null) return;
 
             int step = 0;
-            if (k.equalsKey.wasPressedThisFrame || k.numpadPlusKey.wasPressedThisFrame)   step += 1;
-            if (k.minusKey.wasPressedThisFrame  || k.numpadMinusKey.wasPressedThisFrame)  step -= 1;
+            if (zoomIn.WasPressedThisFrame())  step += 1;
+            if (zoomOut.WasPressedThisFrame()) step -= 1;
             if (step == 0) return;
 
             SetZoomLevel(zoomLevel + step);
@@ -288,40 +305,31 @@ namespace LittlePeeps
             ApplyPosition(pos);
         }
 
-        private static Vector2 KeyboardDir()
-        {
-            var k = Keyboard.current;
-            if (k == null) return Vector2.zero;
-
-            Vector2 d = Vector2.zero;
-            if (k.wKey.isPressed || k.upArrowKey.isPressed)    d.y += 1f;
-            if (k.sKey.isPressed || k.downArrowKey.isPressed)  d.y -= 1f;
-            if (k.dKey.isPressed || k.rightArrowKey.isPressed) d.x += 1f;
-            if (k.aKey.isPressed || k.leftArrowKey.isPressed)  d.x -= 1f;
-            return d;
-        }
+        // Each axis −1, 0 or 1, opposite keys cancelling out (the Pan composite is Digital, not normalized:
+        // Update clamps the sum of keys and edge once).
+        private Vector2 KeyboardDir() => panKeys != null ? panKeys.ReadValue<Vector2>() : Vector2.zero;
 
         // Pan toward whichever screen border the cursor is hugging. Guarded so the camera never drifts on
         // its own:
         //   - skipped while the window isn't focused (we run in background, so without this the camera would
         //     edge-pan off-screen while alt-tabbed);
-        //   - skipped until the pointer has actually moved once. Before any real input the Input System
-        //     reports the cursor at (0,0) — Unity's bottom-left corner — which would otherwise read as a
-        //     constant push into that corner at startup (the bug this guards against);
+        //   - skipped until the cursor has actually moved once. Before any real input the action reads
+        //     (0,0) — Unity's bottom-left corner — which would otherwise read as a constant push into that
+        //     corner at startup (the bug this guards against);
         //   - skipped while the cursor is outside the game view.
         private Vector2 EdgeDir()
         {
-            var mouse = Mouse.current;
-            if (mouse == null || !Application.isFocused) return Vector2.zero;
+            if (edgePan == null || !Application.isFocused) return Vector2.zero;
 
-            // Latch on the first real movement; (0,0) before that is the synthetic startup position.
+            // Latch on the first real movement: EdgePan is pass-through with no initial state check, so it first
+            // performs when the cursor moves; (0,0) before that is the synthetic startup position.
             if (!pointerActive)
             {
-                if (mouse.delta.ReadValue() == Vector2.zero) return Vector2.zero;
+                if (!edgePan.WasPerformedThisFrame()) return Vector2.zero;
                 pointerActive = true;
             }
 
-            Vector2 m = mouse.position.ReadValue();
+            Vector2 m = edgePan.ReadValue<Vector2>();
             if (m.x < 0f || m.y < 0f || m.x > Screen.width || m.y > Screen.height) return Vector2.zero;
 
             Vector2 d = Vector2.zero;

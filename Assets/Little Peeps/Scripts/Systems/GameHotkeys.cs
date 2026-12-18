@@ -1,47 +1,44 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Serialization;
 
 namespace LittlePeeps
 {
     // Discrete command hotkeys → published as EventBus events, keeping the input layer decoupled from
     // whatever handles each command (FSM, build panel). Continuous camera movement is NOT here —
-    // it lives in CameraController. Bindings are editable in the inspector; defaults B / X / Esc.
-    // Digits 1–9 (top row or numpad) open the build panel's tabs and are fixed: the key IS the tab's
-    // position, so there is nothing to rebind.
+    // it lives in CameraController. The keys are the Game map's (InputSystem_Actions), bound in the asset:
+    // BuildPanel B, Sell X, Back Esc, Tab1–Tab9 the digits of the top row and the numpad — a tab's key IS
+    // its position, so Tab1 is the first tab whatever it holds.
     //
-    // Place on a dedicated "Input" / "Hotkeys" GameObject. Self-contained: no wiring beyond the scene.
+    // Place on a dedicated "Input" / "Hotkeys" GameObject; GameBootstrap hands it the game's actions (UseInput).
     public class GameHotkeys : MonoBehaviour
     {
-        [SerializeField] private Key buildPanelKey = Key.B;    // show / hide the build palette and the sell button
-        [SerializeField] private Key sellKey       = Key.X;    // toggle the sell tool (normal play only)
-        [Tooltip("One step back: the pause in normal play, closing the topmost window on a menu.")]
-        [FormerlySerializedAs("exitToMenuKey")]
-        [SerializeField] private Key backKey = Key.Escape;
+        private InputAction buildPanel;   // show / hide the build palette and the sell button
+        private InputAction sell;         // toggle the sell tool (normal play only)
+        private InputAction back;         // one step back: the pause in normal play, closing the topmost window on a menu
+        private InputAction[] tabs;       // tabs[i] opens the build panel's tab at index i
 
-        private static readonly Key[] TabKeys =
+        // From GameBootstrap.Awake, possibly before this object's own Awake — so it only takes what it reads.
+        public void UseInput(InputSystem_Actions input)
         {
-            Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5,
-            Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9,
-        };
-        private static readonly Key[] TabNumpadKeys =
-        {
-            Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4, Key.Numpad5,
-            Key.Numpad6, Key.Numpad7, Key.Numpad8, Key.Numpad9,
-        };
+            var game = input.Game;
+            buildPanel = game.BuildPanel;
+            sell = game.Sell;
+            back = game.Back;
+            tabs = new[] { game.Tab1, game.Tab2, game.Tab3, game.Tab4, game.Tab5,
+                           game.Tab6, game.Tab7, game.Tab8, game.Tab9 };
+        }
 
         private void Update()
         {
-            var k = Keyboard.current;
-            if (k == null) return;
+            if (tabs == null) return;   // no actions handed over: a scene without GameBootstrap
 
-            if (k[buildPanelKey].wasPressedThisFrame) EventBus<BuildPanelToggleRequestedEvent>.Publish(default);
-            if (k[sellKey].wasPressedThisFrame)       EventBus<SellModeRequestedEvent>.Publish(default);
-            if (k[backKey].wasPressedThisFrame)       EventBus<BackRequestedEvent>.Publish(default);
+            if (buildPanel.WasPressedThisFrame()) EventBus<BuildPanelToggleRequestedEvent>.Publish(default);
+            if (sell.WasPressedThisFrame())       EventBus<SellModeRequestedEvent>.Publish(default);
+            if (back.WasPressedThisFrame())       EventBus<BackRequestedEvent>.Publish(default);
 
-            for (int i = 0; i < TabKeys.Length; i++)
+            for (int i = 0; i < tabs.Length; i++)
             {
-                if (k[TabKeys[i]].wasPressedThisFrame || k[TabNumpadKeys[i]].wasPressedThisFrame)
+                if (tabs[i].WasPressedThisFrame())
                     EventBus<BuildTabRequestedEvent>.Publish(new BuildTabRequestedEvent { Index = i });
             }
         }

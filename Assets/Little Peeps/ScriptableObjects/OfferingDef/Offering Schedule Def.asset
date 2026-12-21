@@ -50,250 +50,250 @@ MonoBehaviour:
       amount: 259
     - resourceType: 4
       amount: 94
-  - segments: 12
+  - segments: 18
     resources:
     - resourceType: 1
-      amount: 1026
+      amount: 769
     - resourceType: 2
-      amount: 410
+      amount: 308
     - resourceType: 4
-      amount: 149
-  - segments: 12
+      amount: 112
+  - segments: 18
     resources:
     - resourceType: 2
-      amount: 1322
+      amount: 992
     - resourceType: 3
-      amount: 397
+      amount: 297
     - resourceType: 4
-      amount: 793
-  - segments: 12
+      amount: 595
+  - segments: 18
     resources:
     - resourceType: 2
-      amount: 2095
+      amount: 1572
     - resourceType: 3
-      amount: 629
+      amount: 471
     - resourceType: 4
-      amount: 1257
-  - segments: 12
+      amount: 943
+  - segments: 18
     resources:
     - resourceType: 0
-      amount: 1773
+      amount: 1330
     - resourceType: 1
-      amount: 2127
+      amount: 1595
     - resourceType: 2
-      amount: 1134
+      amount: 851
     - resourceType: 3
-      amount: 567
+      amount: 425
     - resourceType: 4
-      amount: 709
-  - segments: 12
+      amount: 532
+  - segments: 18
     resources:
     - resourceType: 0
-      amount: 2809
+      amount: 2107
     - resourceType: 1
-      amount: 3371
+      amount: 2528
     - resourceType: 2
-      amount: 1798
+      amount: 1348
     - resourceType: 3
-      amount: 899
+      amount: 674
     - resourceType: 4
-      amount: 1123
-  - segments: 12
+      amount: 843
+  - segments: 18
     resources:
     - resourceType: 0
-      amount: 4496
+      amount: 3372
     - resourceType: 1
-      amount: 5096
+      amount: 3822
     - resourceType: 2
-      amount: 2997
-  - segments: 12
+      amount: 2248
+  - segments: 18
     resources:
     - resourceType: 0
-      amount: 5660
+      amount: 4245
     - resourceType: 1
-      amount: 6415
+      amount: 4812
     - resourceType: 2
-      amount: 3774
-  - segments: 12
+      amount: 2830
+  - segments: 18
     resources:
     - resourceType: 1
-      amount: 8675
+      amount: 6507
     - resourceType: 2
-      amount: 5639
+      amount: 4229
     - resourceType: 3
-      amount: 2603
+      amount: 1952
     - resourceType: 4
-      amount: 3036
-  - segments: 12
+      amount: 2277
+  - segments: 18
     resources:
     - resourceType: 1
-      amount: 10921
+      amount: 8191
     - resourceType: 2
-      amount: 7099
+      amount: 5324
     - resourceType: 3
-      amount: 3276
+      amount: 2457
     - resourceType: 4
-      amount: 3823
-  - segments: 12
+      amount: 2867
+  - segments: 18
     resources:
     - resourceType: 0
-      amount: 11466
+      amount: 8600
     - resourceType: 2
-      amount: 9053
+      amount: 6789
     - resourceType: 3
-      amount: 5069
+      amount: 3802
     - resourceType: 4
-      amount: 6035
-  - segments: 12
+      amount: 4526
+  - segments: 18
     resources:
     - resourceType: 0
-      amount: 14435
+      amount: 10826
     - resourceType: 2
-      amount: 11396
+      amount: 8547
     - resourceType: 3
-      amount: 6382
+      amount: 4787
     - resourceType: 4
-      amount: 7598
-  - segments: 12
+      amount: 5698
+  - segments: 18
     resources:
     - resourceType: 0
-      amount: 13189
+      amount: 9892
     - resourceType: 1
-      amount: 15827
+      amount: 11870
     - resourceType: 2
-      amount: 8573
+      amount: 6430
     - resourceType: 3
-      amount: 5276
+      amount: 3957
     - resourceType: 4
-      amount: 7254
-  - segments: 12
+      amount: 5440
+  - segments: 18
     resources:
     - resourceType: 0
-      amount: 16604
+      amount: 12453
     - resourceType: 1
-      amount: 19925
+      amount: 14944
     - resourceType: 2
-      amount: 10793
+      amount: 8095
     - resourceType: 3
-      amount: 6642
+      amount: 4981
     - resourceType: 4
-      amount: 9132
-  - segments: 12
+      amount: 6849
+  - segments: 18
     resources:
     - resourceType: 0
-      amount: 30839
+      amount: 23129
     - resourceType: 1
-      amount: 32708
+      amount: 24531
     - resourceType: 2
-      amount: 15886
-  - segments: 12
+      amount: 11915
+  - segments: 18
     resources:
     - resourceType: 0
-      amount: 38824
+      amount: 29118
     - resourceType: 1
-      amount: 41176
+      amount: 30882
     - resourceType: 2
-      amount: 20000
-  - segments: 12
+      amount: 15000
+  - segments: 18
     resources:
     - resourceType: 1
-      amount: 55166
+      amount: 41375
     - resourceType: 2
-      amount: 31120
+      amount: 23340
     - resourceType: 3
-      amount: 15560
+      amount: 11670
     - resourceType: 4
-      amount: 24047
-  - segments: 12
+      amount: 18035
+  - segments: 18
     resources:
     - resourceType: 1
-      amount: 69450
+      amount: 52088
     - resourceType: 2
-      amount: 39177
+      amount: 29383
     - resourceType: 3
-      amount: 19589
+      amount: 14691
     - resourceType: 4
-      amount: 30273
-  - segments: 12
+      amount: 22705
+  - segments: 18
     resources:
     - resourceType: 0
-      amount: 74051
+      amount: 55538
     - resourceType: 2
-      amount: 53481
+      amount: 40111
     - resourceType: 3
+      amount: 23141
+    - resourceType: 4
       amount: 30855
-    - resourceType: 4
-      amount: 41139
-  - segments: 12
+  - segments: 18
     resources:
     - resourceType: 0
-      amount: 96950
+      amount: 72713
     - resourceType: 1
-      amount: 110171
+      amount: 82628
     - resourceType: 4
-      amount: 44068
-  - segments: 12
+      amount: 33051
+  - segments: 18
     resources:
     - resourceType: 0
-      amount: 85405
+      amount: 64053
     - resourceType: 1
-      amount: 99254
+      amount: 74441
     - resourceType: 2
-      amount: 57706
+      amount: 43279
     - resourceType: 3
-      amount: 34623
+      amount: 25968
     - resourceType: 4
-      amount: 39240
-  - segments: 12
+      amount: 29430
+  - segments: 18
     resources:
     - resourceType: 1
-      amount: 163606
+      amount: 122704
     - resourceType: 2
-      amount: 98163
+      amount: 73622
     - resourceType: 3
-      amount: 62715
+      amount: 47037
     - resourceType: 4
-      amount: 73623
-  - segments: 12
-    resources:
-    - resourceType: 0
-      amount: 183361
-    - resourceType: 2
-      amount: 134465
-    - resourceType: 3
-      amount: 88624
-    - resourceType: 4
-      amount: 94737
-  - segments: 12
+      amount: 55217
+  - segments: 18
     resources:
     - resourceType: 0
-      amount: 248356
-    - resourceType: 1
-      amount: 268492
+      amount: 137521
     - resourceType: 2
-      amount: 114109
-  - segments: 12
-    resources:
-    - resourceType: 1
-      amount: 313256
-    - resourceType: 2
-      amount: 205108
+      amount: 100849
     - resourceType: 3
-      amount: 130524
+      amount: 66468
     - resourceType: 4
-      amount: 145440
-  - segments: 12
+      amount: 71052
+  - segments: 18
     resources:
     - resourceType: 0
-      amount: 268657
+      amount: 186267
     - resourceType: 1
-      amount: 298507
+      amount: 201369
     - resourceType: 2
-      amount: 179105
+      amount: 85582
+  - segments: 18
+    resources:
+    - resourceType: 1
+      amount: 234942
+    - resourceType: 2
+      amount: 153831
     - resourceType: 3
-      amount: 119403
+      amount: 97893
     - resourceType: 4
+      amount: 109080
+  - segments: 18
+    resources:
+    - resourceType: 0
+      amount: 201493
+    - resourceType: 1
+      amount: 223881
+    - resourceType: 2
       amount: 134328
+    - resourceType: 3
+      amount: 89552
+    - resourceType: 4
+      amount: 100746
   stopAfterLastCycle: 1
   growthPastEnd: 1.03
   specialEvery: 0

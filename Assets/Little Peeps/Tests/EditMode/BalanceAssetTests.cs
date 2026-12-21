@@ -200,18 +200,31 @@ namespace LittlePeeps.Tests
         }
 
         [Test]
-        public void OfferingMilestonesEndAtOneMillionOnTheThirtiethCycle()
+        public void OfferingIntervalsIncreaseToThreeMinutesStartingWithOfferingSix()
+        {
+            var schedule = Load<OfferingScheduleDef>("OfferingDef/Offering Schedule Def");
+            var openingSeconds = new[] { 90, 120, 150, 120, 120 };
+            Assert.That(schedule.segmentSeconds, Is.EqualTo(10f));
+            for (int cycle = 1; cycle <= schedule.cycles.Count; cycle++)
+            {
+                int seconds = cycle <= openingSeconds.Length ? openingSeconds[cycle - 1] : 180;
+                Assert.That(schedule.SecondsOf(cycle), Is.EqualTo(seconds), $"Cycle {cycle}");
+            }
+        }
+
+        [Test]
+        public void OfferingMilestonesGrowThroughTheThirtiethCycle()
         {
             var schedule = Load<OfferingScheduleDef>("OfferingDef/Offering Schedule Def");
             var first = schedule.QuotaOf(1).ToDictionary(row => row.resourceType, row => row.amount);
-            Assert.That(schedule.SecondsOf(1), Is.EqualTo(90f));
             Assert.That(first.Count, Is.EqualTo(2));
             Assert.That(first[ResourceType.Food], Is.EqualTo(3f));
             Assert.That(first[ResourceType.Wood], Is.EqualTo(4f));
 
             var milestones = new Dictionary<int, int>
             {
-                { 2, 27 }, { 3, 100 }, { 5, 1_000 }, { 10, 10_000 }, { 20, 100_000 }, { 30, 1_000_000 }
+                { 2, 27 }, { 3, 100 }, { 4, 316 }, { 5, 1_000 }, { 6, 1_189 },
+                { 10, 7_500 }, { 20, 75_000 }, { 30, 750_000 }
             };
             Assert.That(schedule.cycles.Count, Is.EqualTo(30));
             float previous = 7;

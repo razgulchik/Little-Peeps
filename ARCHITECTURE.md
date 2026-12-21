@@ -801,12 +801,15 @@ cycles and their resource quotas, and the frequency of special cycles. The norma
 **Balance baseline.** A run starts in Age I and can buy 19 expansions through Age XX. Each row below
 gives the price to enter that age and the timed offerings that use its resource mix. Ages II–XII
 each supply the mix for two offerings. Ages XIII–XX each supply the mix for one.
-The first two quotas total 7 and 27 units. Later totals reach 100 at offering 3, 1,000 at 5,
-10,000 at 10, 100,000 at 20 and 1,000,000 at 30. Between consecutive milestones, the total
-grows by a constant percentage per offering. Round the interpolated total to the nearest whole unit,
-with halves rounded up, then split it in proportion to the corresponding age's prices.
-Assign whole units first and give any remaining units to the largest fractional shares. The schedule
-stores the resulting amounts. Advancing an age preserves the current quota and elapsed play time.
+
+Offerings 1–5 cost 7, 27, 100, 316 and 1,000 units respectively. Offering 6 costs 1,189 units.
+Totals reach 7,500 at offering 10, 75,000 at 20 and 750,000 at 30.
+To reproduce offerings 6–30, interpolate geometrically between the original milestones of
+1,000 at 5, 10,000 at 10, 100,000 at 20 and 1,000,000 at 30. Round each total to the nearest
+unit, multiply by 0.75 and round again, with halves rounded up. Split the result in proportion
+to the corresponding age's prices. Assign whole units first and give any remaining units to the
+largest fractional shares. The schedule stores the resulting amounts. Advancing an age preserves
+the current quota and elapsed play time.
 
 | Entering age | Food | Wood | Stone | Coins | Metal | Offering cycles |
 |---|---:|---:|---:|---:|---:|---|
@@ -832,9 +835,10 @@ stores the resulting amounts. Advancing an age preserves the current quota and e
 
 The first two offerings cost 3 Food and 4 Wood at 1:30, then 10 Food and 17 Wood at 3:30.
 The first Stone payment is 9 Stone at 6:00, the first Coin payment is 94 Coins at 10:00, and
-the first Metal payment is 397 Metal at 14:00. Segments last 10 seconds. The first three cycles
-last 90, 120 and 150 seconds. Each subsequent cycle lasts 120 seconds, so the final offering comes
-due after 60 minutes of play. Every cycle offers common perks (`specialEvery` is 0).
+the first Metal payment is 297 Metal at 16:00. Segments last 10 seconds. The first five cycles
+last 90, 120, 150, 120 and 120 seconds. Cycles 6–30 each last 180 seconds, so offering 6 is due
+at 13:00 and offering 30 is due after 85 minutes of play.
+Every cycle offers common perks (`specialEvery` is 0).
 
 Each purchased age adds 10% to production, except Ages IX and XX, which each add 20%.
 Together they grant +210% by Age XX. Age cards generate their bonus text from the same modifiers.
